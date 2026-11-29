@@ -257,4 +257,217 @@ with tab1:
 
   st.subheader("Perbandingan Fitur Kategorikal Berdasarkan Kategori Obesitas")
   selected_cat = st.selectbox("Pilih fitur kategorikal:", res["cat_cols"])
-  fig
+  fig3, ax3 = plt.subplots(figsize=(10, 4.5))
+  ct_prop = pd.crosstab(
+      res["df_clean"]["NObeyesdad"],
+      res["df_clean"][selected_cat],
+      normalize="index",
+  )
+  ct_prop.plot(kind="barh", stacked=True, ax=ax3, colormap="Set2")
+  ax3.set_title(f"Proporsi {selected_cat} per Kategori Tingkat Obesitas")
+  ax3.set_xlabel("Proporsi")
+  ax3.set_ylabel("Kategori Tingkat Obesitas")
+  ax3.legend(title=selected_cat, bbox_to_anchor=(1.02, 1), loc="upper left")
+  plt.tight_layout()
+  st.pyplot(fig3)
+  plt.close(fig3)
+
+# ---------------- TAB 2: MODELING & EVALUASI ----------------
+with tab2:
+  depth_label = str(max_depth) if max_depth is not None else "Tidak dibatasi"
+  st.info(
+      f"Pembagian data stratified 80:20 menghasilkan **{res['train_size']}**"
+      f" data latih dan **{res['test_size']}** data uji (31 fitur hasil"
+      f" StandardScaler + OneHotEncoder | `n_estimators={n_estimators}`,"
+      f" `max_depth={depth_label}`)."
+  )
+
+  m1, m2, m3, m4 = st.columns(4)
+  m1.metric("Test Accuracy", f"{res['test_acc']:.4f}")
+  m2.metric("Train Accuracy", f"{res['train_acc']:.4f}")
+  m3.metric(
+      "5-Fold CV Accuracy",
+      f"{res['cv_acc_mean']:.4f} ± {res['cv_acc_std']:.4f}",
+  )
+  m4.metric("Test Macro F1", f"{res['f1_macro']:.4f}")
+
+  gap = res["train_acc"] - res["test_acc"]
+  st.caption(
+      f"Test Weighted F1-Score: {res['f1_weighted']:.4f} | Selisih Akurasi"
+      f" Train-Test: {gap:.4f}"
+  )
+
+  c_cm1, c_cm2 = st.columns(2)
+  with c_cm1:
+    st.subheader("Confusion Matrix (Jumlah)")
+    fig_cm, ax_cm = plt.subplots(figsize=(7, 5.5))
+    sns.heatmap(
+        res["cm"],
+        annot=True,
+        fmt="d",
+        cmap="Blues",
+        xticklabels=res["le"].classes_,
+        yticklabels=res["le"].classes_,
+        ax=ax_cm,
+    )
+    ax_cm.set_xlabel("Prediksi Model")
+    ax_cm.set_ylabel("Kelas Aktual")
+    plt.xticks(rotation=35, ha="right")
+    plt.tight_layout()
+    st.pyplot(fig_cm)
+    plt.close(fig_cm)
+
+  with c_cm2:
+    st.subheader("Normalized Confusion Matrix (Proporsi)")
+    fig_cmn, ax_cmn = plt.subplots(figsize=(7, 5.5))
+    sns.heatmap(
+        res["cm_norm"],
+        annot=True,
+        fmt=".2f",
+        cmap="Greens",
+        xticklabels=res["le"].classes_,
+        yticklabels=res["le"].classes_,
+        ax=ax_cmn,
+    )
+    ax_cmn.set_xlabel("Prediksi Model")
+    ax_cmn.set_ylabel("Kelas Aktual")
+    plt.xticks(rotation=35, ha="right")
+    plt.tight_layout()
+    st.pyplot(fig_cmn)
+    plt.close(fig_cmn)
+
+  st.subheader("Classification Report per Kelas (Data Uji)")
+  st.dataframe(res["report_df"].round(4), use_container_width=True)
+
+  st.subheader("Top 15 Feature Importances")
+  top15 = res["importances"].head(15).sort_values(ascending=True)
+  fig_fi, ax_fi = plt.subplots(figsize=(9, 5))
+  ax_fi.barh(top15.index, top15.values, color="#2b7bba")
+  ax_fi.set_xlabel("Feature Importance Score")
+  ax_fi.set_ylabel("Fitur")
+  plt.tight_layout()
+  st.pyplot(fig_fi)
+  plt.close(fig_fi)
+
+# ---------------- TAB 3: SIMULASI PREDIKSI ----------------
+with tab3:
+  st.subheader("Simulasi Prediksi Tingkat Obesitas")
+  X_ref = res["X"]
+
+  with st.form("pred_form"):
+    col1, col2, col3 = st.columns(3)
+    with col1:
+      gender = st.selectbox("Gender", sorted(X_ref["Gender"].unique()))
+      age = st.slider(
+          "Age (tahun)",
+          float(X_ref["Age"].min()),
+          float(X_ref["Age"].max()),
+          float(X_ref["Age"].median()),
+      )
+      height = st.slider(
+          "Height (m)",
+          float(X_ref["Height"].min()),
+          float(X_ref["Height"].max()),
+          float(X_ref["Height"].median()),
+      )
+      weight = st.slider(
+          "Weight (kg)",
+          float(X_ref["Weight"].min()),
+          float(X_ref["Weight"].max()),
+          float(X_ref["Weight"].median()),
+      )
+      fam_hist = st.selectbox(
+          "family_history_with_overweight",
+          sorted(X_ref["family_history_with_overweight"].unique()),
+      )
+      favc = st.selectbox("FAVC", sorted(X_ref["FAVC"].unique()))
+
+    with col2:
+      fcvc = st.slider(
+          "FCVC (frekuensi sayur)",
+          float(X_ref["FCVC"].min()),
+          float(X_ref["FCVC"].max()),
+          float(X_ref["FCVC"].median()),
+      )
+      ncp = st.slider(
+          "NCP (jumlah makan utama)",
+          float(X_ref["NCP"].min()),
+          float(X_ref["NCP"].max()),
+          float(X_ref["NCP"].median()),
+      )
+      caec = st.selectbox("CAEC", sorted(X_ref["CAEC"].unique()))
+      smoke = st.selectbox("SMOKE", sorted(X_ref["SMOKE"].unique()))
+      ch2o = st.slider(
+          "CH2O (konsumsi air)",
+          float(X_ref["CH2O"].min()),
+          float(X_ref["CH2O"].max()),
+          float(X_ref["CH2O"].median()),
+      )
+
+    with col3:
+      scc = st.selectbox("SCC", sorted(X_ref["SCC"].unique()))
+      faf = st.slider(
+          "FAF (aktivitas fisik)",
+          float(X_ref["FAF"].min()),
+          float(X_ref["FAF"].max()),
+          float(X_ref["FAF"].median()),
+      )
+      tue = st.slider(
+          "TUE (waktu gawai/teknologi)",
+          float(X_ref["TUE"].min()),
+          float(X_ref["TUE"].max()),
+          float(X_ref["TUE"].median()),
+      )
+      calc = st.selectbox("CALC", sorted(X_ref["CALC"].unique()))
+      mtrans = st.selectbox("MTRANS", sorted(X_ref["MTRANS"].unique()))
+
+    submitted = st.form_submit_button("Prediksi Kategori Obesitas")
+
+  if submitted:
+    input_df = pd.DataFrame([{
+        "Gender": gender,
+        "Age": age,
+        "Height": height,
+        "Weight": weight,
+        "family_history_with_overweight": fam_hist,
+        "FAVC": favc,
+        "FCVC": fcvc,
+        "NCP": ncp,
+        "CAEC": caec,
+        "SMOKE": smoke,
+        "CH2O": ch2o,
+        "SCC": scc,
+        "FAF": faf,
+        "TUE": tue,
+        "CALC": calc,
+        "MTRANS": mtrans,
+    }])
+
+    input_prep = res["preprocessor"].transform(input_df)
+    pred_idx = res["model"].predict(input_prep)[0]
+    pred_proba = res["model"].predict_proba(input_prep)[0]
+    pred_label = res["le"].inverse_transform([pred_idx])[0]
+    bmi_simulasi = weight / (height**2)
+
+    st.success(
+        f"Hasil Prediksi Model: **{pred_label}** | Indeks Massa Tubuh (BMI)"
+        f" simulasi: **{bmi_simulasi:.2f} kg/m²**"
+    )
+
+    proba_df = pd.DataFrame({
+        "Kategori": res["le"].classes_,
+        "Probabilitas": np.round(pred_proba, 4),
+    }).sort_values("Probabilitas", ascending=False)
+
+    p_col1, p_col2 = st.columns([1.1, 1])
+    with p_col1:
+      st.dataframe(proba_df, use_container_width=True, hide_index=True)
+    with p_col2:
+      fig_p, ax_p = plt.subplots(figsize=(7, 3.8))
+      p_sorted = proba_df.sort_values("Probabilitas", ascending=True)
+      ax_p.barh(p_sorted["Kategori"], p_sorted["Probabilitas"], color="#2b7bba")
+      ax_p.set_xlim(0, 1)
+      ax_p.set_xlabel("Probabilitas Prediksi")
+      plt.tight_layout()
+      st.pyplot(fig_p)
+      plt.close(fig_p)
