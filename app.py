@@ -1,3 +1,4 @@
+from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -16,27 +17,41 @@ import streamlit as st
 
 st.set_page_config(
     page_title="Klasifikasi Tingkat Obesitas - Random Forest",
+    page_icon="📊",
     layout="wide",
 )
 
-DATA_PATH = "ObesityDataSet_raw_and_data_sinthetic.csv"
+CANDIDATE_PATHS = [
+    Path("ObesityDataSet_raw_and_data_sinthetic.csv"),
+    Path("data/ObesityDataSet_raw_and_data_sinthetic.csv"),
+]
+
+
+def resolve_data_path() -> Path | None:
+  for p in CANDIDATE_PATHS:
+    if p.exists():
+      return p
+  csv_files = list(Path(".").glob("*.csv"))
+  return csv_files[0] if csv_files else None
 
 
 @st.cache_data
-def load_raw_data(path: str) -> pd.DataFrame:
-  return pd.read_csv(path)
+def load_raw_data(path_str: str) -> pd.DataFrame:
+  return pd.read_csv(path_str)
 
 
 @st.cache_resource
-def train_pipeline(df_raw: pd.DataFrame, n_estimators: int = 100):
+def train_pipeline(
+    df_raw: pd.DataFrame, n_estimators: int = 100, max_depth: int | None = None
+):
   total_raw = len(df_raw)
   dup_count = int(df_raw.duplicated().sum())
   missing_total = int(df_raw.isnull().sum().sum())
 
-  # 1. Hapus duplikat
+  # 1. Hapus data duplikat
   df_clean = df_raw.drop_duplicates().reset_index(drop=True)
 
-  # 2. Pisahkan X dan y
+  # 2. Pisahkan fitur (X) dan label target (y)
   X = df_clean.drop(columns=["NObeyesdad"])
   y = df_clean["NObeyesdad"]
 
@@ -48,7 +63,7 @@ def train_pipeline(df_raw: pd.DataFrame, n_estimators: int = 100):
   num_cols = X_train.select_dtypes(include=["int64", "float64"]).columns.tolist()
   cat_cols = X_train.select_dtypes(include=["object"]).columns.tolist()
 
-  # 4. Preprocessing fitur (fit hanya pada X_train)
+  # 4. Preprocessing fitur (fit hanya pada X_train untuk mencegah data leakage)
   preprocessor = ColumnTransformer(
       transformers=[
           ("num", StandardScaler(), num_cols),
@@ -69,22 +84,24 @@ def train_pipeline(df_raw: pd.DataFrame, n_estimators: int = 100):
 
   # 6. Modeling Random Forest
   model = RandomForestClassifier(
-      n_estimators=n_estimators, random_state=42, n_jobs=-1
+      n_estimators=n_estimators,
+      max_depth=max_depth,
+      random_state=42,
+      n_jobs=-1,
   )
   model.fit(X_train_prep, y_train_enc)
 
   y_train_pred = model.predict(X_train_prep)
   y_test_pred = model.predict(X_test_prep)
-  y_test_proba = model.predict_proba(X_test_prep)
 
-  # 7. Evaluasi & Stratified 5-Fold CV
+  # 7. Evaluasi & Stratified 5-Fold Cross-Validation
   train_acc = accuracy_score(y_train_enc, y_train_pred)
   test_acc = accuracy_score(y_test_enc, y_test_pred)
   prec_macro, rec_macro, f1_macro, _ = precision_recall_fscore_support(
-      y_test_enc, y_test_pred, average="macro"
+      y_test_enc, y_test_pred, average="macro", zero_division=0
   )
   _, _, f1_weighted, _ = precision_recall_fscore_support(
-      y_test_enc, y_test_pred, average="weighted"
+      y_test_enc, y_test_pred, average="weighted", zero_division=0
   )
 
   skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
@@ -101,7 +118,11 @@ def train_pipeline(df_raw: pd.DataFrame, n_estimators: int = 100):
   cm_norm = confusion_matrix(y_test_enc, y_test_pred, normalize="true")
   report_df = pd.DataFrame(
       classification_report(
-          y_test_enc, y_test_pred, target_names=le.classes_, output_dict=True
+          y_test_enc,
+          y_test_pred,
+          target_names=le.classes_,
+          output_dict=True,
+          zero_division=0,
       )
   ).T
 
@@ -139,9 +160,19 @@ def train_pipeline(df_raw: pd.DataFrame, n_estimators: int = 100):
   }
 
 
-df_raw = load_raw_data(DATA_PATH)
+data_path = resolve_data_path()
+if data_path is None:
+  st.error(
+      "File dataset CSV tidak ditemukan di repositori. Pastikan file"
+      " `ObesityDataSet_raw_and_data_sinthetic.csv` sudah diunggah ke folder"
+      " utama proyek."
+  )
+  st.stop()
 
-st.sidebar.header("Pengaturan Model")
+df_raw = load_raw_data(str(data_path))
+
+# Sidebar konfigurasi
+st.sidebar.header("Konfigurasi Model Random Forest")
 n_estimators = st.sidebar.slider(
     "Jumlah Pohon (n_estimators)",
     min_value=50,
@@ -149,8 +180,22 @@ n_estimators = st.sidebar.slider(
     value=100,
     step=50,
 )
-res = train_pipeline(df_raw, n_estimators=n_estimators)
+use_max_depth = st.sidebar.checkbox("Batasi Kedalaman Pohon (max_depth)", value=False)
+max_depth = (
+    st.sidebar.slider("max_depth", min_value=3, max_value=30, value=12, step=1)
+    if use_max_depth
+    else None
+)
 
+res = train_pipeline(df_raw, n_estimators=n_estimators, max_depth=max_depth)
+
+st.sidebar.markdown("---")
+st.sidebar.caption(f"Sumber file aktif: `{data_path.name}`")
+st.sidebar.caption(
+    f"Data bersih: {len(res['df_clean']):,} baris | Fitur terproses: 31"
+)
+
+# Header utama
 st.title("Klasifikasi Tingkat Obesitas Menggunakan Algoritma Random Forest")
 st.caption(
     "Dataset: Estimation of Obesity Levels Based on Eating Habits and Physical"
@@ -179,7 +224,11 @@ with tab1:
     order = res["df_clean"]["NObeyesdad"].value_counts().index
     fig, ax = plt.subplots(figsize=(8, 4.5))
     sns.countplot(
-        data=res["df_clean"], y="NObeyesdad", order=order, palette="viridis", ax=ax
+        data=res["df_clean"],
+        y="NObeyesdad",
+        order=order,
+        palette="viridis",
+        ax=ax,
     )
     ax.set_xlabel("Jumlah Data")
     ax.set_ylabel("Kategori Tingkat Obesitas")
@@ -187,6 +236,7 @@ with tab1:
       ax.bar_label(container, padding=3)
     plt.tight_layout()
     st.pyplot(fig)
+    plt.close(fig)
 
   with col_right:
     st.subheader("Distribusi Fitur Numerik")
@@ -203,177 +253,8 @@ with tab1:
     ax2.set_title(f"Distribusi {selected_num}")
     plt.tight_layout()
     st.pyplot(fig2)
+    plt.close(fig2)
 
-# ---------------- TAB 2: MODELING & EVALUASI ----------------
-with tab2:
-  st.info(
-      f"Pembagian data stratified 80:20 menghasilkan **{res['train_size']}**"
-      f" data latih dan **{res['test_size']}** data uji (31 fitur hasil"
-      " StandardScaler + OneHotEncoder)."
-  )
-
-  m1, m2, m3, m4 = st.columns(4)
-  m1.metric("Test Accuracy", f"{res['test_acc']:.4f}")
-  m2.metric("Train Accuracy", f"{res['train_acc']:.4f}")
-  m3.metric(
-      "5-Fold CV Accuracy",
-      f"{res['cv_acc_mean']:.4f} ± {res['cv_acc_std']:.4f}",
-  )
-  m4.metric("Test Macro F1", f"{res['f1_macro']:.4f}")
-
-  st.caption(f"Test Weighted F1-Score: {res['f1_weighted']:.4f}")
-
-  c_cm1, c_cm2 = st.columns(2)
-  with c_cm1:
-    st.subheader("Confusion Matrix (Jumlah)")
-    fig_cm, ax_cm = plt.subplots(figsize=(7, 5.5))
-    sns.heatmap(
-        res["cm"],
-        annot=True,
-        fmt="d",
-        cmap="Blues",
-        xticklabels=res["le"].classes_,
-        yticklabels=res["le"].classes_,
-        ax=ax_cm,
-    )
-    ax_cm.set_xlabel("Prediksi Model")
-    ax_cm.set_ylabel("Kelas Aktual")
-    plt.xticks(rotation=35, ha="right")
-    plt.tight_layout()
-    st.pyplot(fig_cm)
-
-  with c_cm2:
-    st.subheader("Normalized Confusion Matrix (Proporsi)")
-    fig_cmn, ax_cmn = plt.subplots(figsize=(7, 5.5))
-    sns.heatmap(
-        res["cm_norm"],
-        annot=True,
-        fmt=".2f",
-        cmap="Greens",
-        xticklabels=res["le"].classes_,
-        yticklabels=res["le"].classes_,
-        ax=ax_cmn,
-    )
-    ax_cmn.set_xlabel("Prediksi Model")
-    ax_cmn.set_ylabel("Kelas Aktual")
-    plt.xticks(rotation=35, ha="right")
-    plt.tight_layout()
-    st.pyplot(fig_cmn)
-
-  st.subheader("Classification Report per Kelas (Data Uji)")
-  st.dataframe(res["report_df"].round(4), use_container_width=True)
-
-  st.subheader("Top 15 Feature Importances")
-  top15 = res["importances"].head(15).sort_values(ascending=True)
-  fig_fi, ax_fi = plt.subplots(figsize=(9, 5))
-  ax_fi.barh(top15.index, top15.values, color="#2b7bba")
-  ax_fi.set_xlabel("Feature Importance Score")
-  ax_fi.set_ylabel("Fitur")
-  plt.tight_layout()
-  st.pyplot(fig_fi)
-
-# ---------------- TAB 3: SIMULASI PREDIKSI ----------------
-with tab3:
-  st.subheader("Simulasi Prediksi Tingkat Obesitas")
-  X_ref = res["X"]
-
-  with st.form("pred_form"):
-    col1, col2, col3 = st.columns(3)
-    with col1:
-      gender = st.selectbox("Gender", sorted(X_ref["Gender"].unique()))
-      age = st.slider(
-          "Age (tahun)",
-          float(X_ref["Age"].min()),
-          float(X_ref["Age"].max()),
-          float(X_ref["Age"].median()),
-      )
-      height = st.slider(
-          "Height (m)",
-          float(X_ref["Height"].min()),
-          float(X_ref["Height"].max()),
-          float(X_ref["Height"].median()),
-      )
-      weight = st.slider(
-          "Weight (kg)",
-          float(X_ref["Weight"].min()),
-          float(X_ref["Weight"].max()),
-          float(X_ref["Weight"].median()),
-      )
-      fam_hist = st.selectbox(
-          "family_history_with_overweight",
-          sorted(X_ref["family_history_with_overweight"].unique()),
-      )
-      favc = st.selectbox("FAVC", sorted(X_ref["FAVC"].unique()))
-
-    with col2:
-      fcvc = st.slider(
-          "FCVC (frekuensi sayur)",
-          float(X_ref["FCVC"].min()),
-          float(X_ref["FCVC"].max()),
-          float(X_ref["FCVC"].median()),
-      )
-      ncp = st.slider(
-          "NCP (jumlah makan utama)",
-          float(X_ref["NCP"].min()),
-          float(X_ref["NCP"].max()),
-          float(X_ref["NCP"].median()),
-      )
-      caec = st.selectbox("CAEC", sorted(X_ref["CAEC"].unique()))
-      smoke = st.selectbox("SMOKE", sorted(X_ref["SMOKE"].unique()))
-      ch2o = st.slider(
-          "CH2O (konsumsi air)",
-          float(X_ref["CH2O"].min()),
-          float(X_ref["CH2O"].max()),
-          float(X_ref["CH2O"].median()),
-      )
-
-    with col3:
-      scc = st.selectbox("SCC", sorted(X_ref["SCC"].unique()))
-      faf = st.slider(
-          "FAF (aktivitas fisik)",
-          float(X_ref["FAF"].min()),
-          float(X_ref["FAF"].max()),
-          float(X_ref["FAF"].median()),
-      )
-      tue = st.slider(
-          "TUE (waktu gawai/teknologi)",
-          float(X_ref["TUE"].min()),
-          float(X_ref["TUE"].max()),
-          float(X_ref["TUE"].median()),
-      )
-      calc = st.selectbox("CALC", sorted(X_ref["CALC"].unique()))
-      mtrans = st.selectbox("MTRANS", sorted(X_ref["MTRANS"].unique()))
-
-    submitted = st.form_submit_button("Prediksi Kategori Obesitas")
-
-  if submitted:
-    input_df = pd.DataFrame([{
-        "Gender": gender,
-        "Age": age,
-        "Height": height,
-        "Weight": weight,
-        "family_history_with_overweight": fam_hist,
-        "FAVC": favc,
-        "FCVC": fcvc,
-        "NCP": ncp,
-        "CAEC": caec,
-        "SMOKE": smoke,
-        "CH2O": ch2o,
-        "SCC": scc,
-        "FAF": faf,
-        "TUE": tue,
-        "CALC": calc,
-        "MTRANS": mtrans,
-    }])
-
-    input_prep = res["preprocessor"].transform(input_df)
-    pred_idx = res["model"].predict(input_prep)[0]
-    pred_proba = res["model"].predict_proba(input_prep)[0]
-    pred_label = res["le"].inverse_transform([pred_idx])[0]
-
-    st.success(f"Hasil Prediksi Model: **{pred_label}**")
-    proba_df = pd.DataFrame({
-        "Kategori": res["le"].classes_,
-        "Probabilitas": np.round(pred_proba, 4),
-    }).sort_values("Probabilitas", ascending=False)
-    st.dataframe(proba_df, use_container_width=True, hide_index=True)
+  st.subheader("Perbandingan Fitur Kategorikal Berdasarkan Kategori Obesitas")
+  selected_cat = st.selectbox("Pilih fitur kategorikal:", res["cat_cols"])
+  fig
