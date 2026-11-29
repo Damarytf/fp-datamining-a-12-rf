@@ -21,19 +21,21 @@ st.set_page_config(
     layout="wide",
 )
 
-# ========================= TEMA & STYLE =========================
+# ========================= TEMA & STYLE (INDIGO + CORAL) =========================
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #0f172a;
 }
 .stApp {
     background:
-      radial-gradient(circle at 8% 0%, rgba(34,197,94,.09), transparent 25%),
-      linear-gradient(180deg, #f7faf9 0%, #f3f6fb 100%);
+      radial-gradient(circle at 10% 0%, rgba(249, 115, 22, .10), transparent 28%),
+      radial-gradient(circle at 90% 10%, rgba(79, 70, 229, .09), transparent 30%),
+      linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
 }
 .block-container {
     max-width: 1450px;
@@ -41,10 +43,10 @@ html, body, [class*="css"] {
     padding-bottom: 3rem;
 }
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #102b27 0%, #163d35 100%);
+    background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%);
 }
 [data-testid="stSidebar"] * {
-    color: #f3faf7 !important;
+    color: #f8fafc !important;
 }
 [data-testid="stSidebar"] [data-testid="stSlider"] {
     padding-bottom: .4rem;
@@ -52,58 +54,59 @@ html, body, [class*="css"] {
 .hero {
     padding: 2rem 2.2rem;
     border-radius: 24px;
-    color: white;
-    background: linear-gradient(115deg, #123b33 0%, #16745b 58%, #28a879 100%);
-    box-shadow: 0 14px 35px rgba(18, 59, 51, .17);
+    color: #ffffff;
+    background: linear-gradient(115deg, #1e1b4b 0%, #4338ca 55%, #ea580c 100%);
+    box-shadow: 0 14px 35px rgba(30, 27, 75, .20);
     margin-bottom: 1.5rem;
 }
 .hero .eyebrow {
     text-transform: uppercase;
     letter-spacing: 2px;
-    font-size: .72rem;
+    font-size: .74rem;
     font-weight: 700;
-    opacity: .78;
+    color: #fed7aa;
 }
 .hero h1 {
-    color: white !important;
+    color: #ffffff !important;
     font-size: clamp(1.65rem, 3vw, 2.5rem) !important;
     line-height: 1.18;
     margin: .55rem 0 .6rem 0;
 }
 .hero p {
-    color: rgba(255,255,255,.85);
+    color: #f1f5f9;
     margin: 0;
     font-size: .98rem;
 }
 .section-heading {
-    font-size: 1.15rem;
+    font-size: 1.2rem;
     font-weight: 800;
-    color: #173c34;
+    color: #1e1b4b;
     margin: 1.2rem 0 .25rem 0;
 }
 .section-subtitle {
-    color: #64748b;
-    font-size: .88rem;
+    color: #334155;
+    font-size: .9rem;
     margin-bottom: .8rem;
 }
 div[data-testid="stMetric"] {
-    background: rgba(255,255,255,.92);
-    border: 1px solid #e5eee9;
+    background: #ffffff;
+    border: 1px solid #c7d2fe;
+    border-left: 5px solid #4f46e5;
     border-radius: 16px;
     padding: 1rem 1.1rem;
-    box-shadow: 0 5px 18px rgba(15, 60, 45, .045);
+    box-shadow: 0 6px 18px rgba(30, 27, 75, .06);
 }
 div[data-testid="stMetricLabel"] {
-    color: #64748b;
-    font-weight: 600;
+    color: #475569 !important;
+    font-weight: 700;
 }
 div[data-testid="stMetricValue"] {
-    color: #145c47;
+    color: #312e81 !important;
     font-weight: 800;
 }
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
-    background: #e9f0ed;
+    background: #e0e7ff;
     padding: 7px;
     border-radius: 14px;
 }
@@ -111,209 +114,44 @@ div[data-testid="stMetricValue"] {
     height: 46px;
     border-radius: 10px;
     padding: 0 18px;
-    color: #42645a;
+    color: #1e293b !important;
     font-weight: 700;
 }
 .stTabs [aria-selected="true"] {
-    background: white !important;
-    color: #126247 !important;
-    box-shadow: 0 3px 10px rgba(15,60,45,.08);
+    background: #ffffff !important;
+    color: #c2410c !important;
+    box-shadow: 0 4px 12px rgba(30, 27, 75, .10);
 }
 div[data-testid="stDataFrame"], div[data-testid="stTable"] {
-    border: 1px solid #e5eee9;
+    border: 1px solid #cbd5e1;
     border-radius: 14px;
     overflow: hidden;
 }
 .stButton > button, .stFormSubmitButton > button {
     border: 0;
     border-radius: 12px;
-    background: linear-gradient(100deg, #126247, #20a477);
-    color: white;
+    background: linear-gradient(100deg, #4338ca, #ea580c);
+    color: #ffffff !important;
     font-weight: 700;
     padding: .65rem 1.2rem;
     transition: all .2s ease;
 }
 .stButton > button:hover, .stFormSubmitButton > button:hover {
-    color: white;
+    color: #ffffff !important;
     border: 0;
     transform: translateY(-1px);
-    box-shadow: 0 7px 18px rgba(18,98,71,.2);
+    box-shadow: 0 8px 20px rgba(234, 88, 12, .28);
 }
 div[data-testid="stAlert"] {
     border-radius: 14px;
 }
 hr {
-    border-color: #e3ece7;
+    border-color: #cbd5e1;
 }
 footer {visibility: hidden;}
 </style>
 """,
     unsafe_allow_html=True,
-)
-
-CANDIDATE_PATHS = [
-    Path("ObesityDataSet_raw_and_data_sinthetic.csv"),
-    Path("data/ObesityDataSet_raw_and_data_sinthetic.csv"),
-]
-
-
-def resolve_data_path() -> Path | None:
-  for p in CANDIDATE_PATHS:
-    if p.exists():
-      return p
-  csv_files = list(Path(".").glob("*.csv"))
-  return csv_files[0] if csv_files else None
-
-
-@st.cache_data
-def load_raw_data(path_str: str) -> pd.DataFrame:
-  return pd.read_csv(path_str)
-
-
-@st.cache_resource
-def train_pipeline(
-    df_raw: pd.DataFrame, n_estimators: int = 100, max_depth: int | None = None
-):
-  total_raw = len(df_raw)
-  dup_count = int(df_raw.duplicated().sum())
-  missing_total = int(df_raw.isnull().sum().sum())
-
-  df_clean = df_raw.drop_duplicates().reset_index(drop=True)
-  X = df_clean.drop(columns=["NObeyesdad"])
-  y = df_clean["NObeyesdad"]
-
-  X_train, X_test, y_train, y_test = train_test_split(
-      X, y, test_size=0.2, random_state=42, stratify=y
-  )
-
-  num_cols = X_train.select_dtypes(include=["int64", "float64"]).columns.tolist()
-  cat_cols = X_train.select_dtypes(include=["object"]).columns.tolist()
-
-  preprocessor = ColumnTransformer(
-      transformers=[
-          ("num", StandardScaler(), num_cols),
-          (
-              "cat",
-              OneHotEncoder(handle_unknown="ignore", sparse_output=False),
-              cat_cols,
-          ),
-      ]
-  )
-  X_train_prep = preprocessor.fit_transform(X_train)
-  X_test_prep = preprocessor.transform(X_test)
-
-  le = LabelEncoder()
-  y_train_enc = le.fit_transform(y_train)
-  y_test_enc = le.transform(y_test)
-
-  model = RandomForestClassifier(
-      n_estimators=n_estimators,
-      max_depth=max_depth,
-      random_state=42,
-      n_jobs=-1,
-  )
-  model.fit(X_train_prep, y_train_enc)
-
-  y_train_pred = model.predict(X_train_prep)
-  y_test_pred = model.predict(X_test_prep)
-
-  train_acc = accuracy_score(y_train_enc, y_train_pred)
-  test_acc = accuracy_score(y_test_enc, y_test_pred)
-  prec_macro, rec_macro, f1_macro, _ = precision_recall_fscore_support(
-      y_test_enc, y_test_pred, average="macro", zero_division=0
-  )
-  _, _, f1_weighted, _ = precision_recall_fscore_support(
-      y_test_enc, y_test_pred, average="weighted", zero_division=0
-  )
-
-  skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-  cv_res = cross_validate(
-      model,
-      X_train_prep,
-      y_train_enc,
-      cv=skf,
-      scoring=["accuracy", "f1_macro"],
-      return_train_score=False,
-  )
-
-  cm = confusion_matrix(y_test_enc, y_test_pred)
-  cm_norm = confusion_matrix(y_test_enc, y_test_pred, normalize="true")
-  report_df = pd.DataFrame(
-      classification_report(
-          y_test_enc,
-          y_test_pred,
-          target_names=le.classes_,
-          output_dict=True,
-          zero_division=0,
-      )
-  ).T
-
-  feature_names = preprocessor.get_feature_names_out()
-  importances = pd.Series(
-      model.feature_importances_, index=feature_names
-  ).sort_values(ascending=False)
-
-  return {
-      "df_clean": df_clean,
-      "X": X,
-      "num_cols": num_cols,
-      "cat_cols": cat_cols,
-      "preprocessor": preprocessor,
-      "le": le,
-      "model": model,
-      "total_raw": total_raw,
-      "dup_count": dup_count,
-      "missing_total": missing_total,
-      "train_size": len(X_train),
-      "test_size": len(X_test),
-      "train_acc": train_acc,
-      "test_acc": test_acc,
-      "prec_macro": prec_macro,
-      "rec_macro": rec_macro,
-      "f1_macro": f1_macro,
-      "f1_weighted": f1_weighted,
-      "cv_acc_mean": cv_res["test_accuracy"].mean(),
-      "cv_acc_std": cv_res["test_accuracy"].std(),
-      "cv_f1_mean": cv_res["test_f1_macro"].mean(),
-      "cm": cm,
-      "cm_norm": cm_norm,
-      "report_df": report_df,
-      "importances": importances,
-  }
-
-
-data_path = resolve_data_path()
-if data_path is None:
-  st.error(
-      "File dataset CSV tidak ditemukan di repositori. Pastikan file"
-      " `ObesityDataSet_raw_and_data_sinthetic.csv` sudah diunggah ke folder"
-      " utama proyek."
-  )
-  st.stop()
-
-df_raw = load_raw_data(str(data_path))
-
-st.sidebar.header("Konfigurasi Model Random Forest")
-n_estimators = st.sidebar.slider(
-    "Jumlah Pohon (n_estimators)",
-    min_value=50,
-    max_value=300,
-    value=100,
-    step=50,
-)
-use_max_depth = st.sidebar.checkbox("Batasi Kedalaman Pohon (max_depth)", value=False)
-max_depth = (
-    st.sidebar.slider("max_depth", min_value=3, max_value=30, value=12, step=1)
-    if use_max_depth
-    else None
-)
-
-res = train_pipeline(df_raw, n_estimators=n_estimators, max_depth=max_depth)
-
-st.sidebar.markdown("---")
-st.sidebar.caption(f"Sumber file aktif: `{data_path.name}`")
-st.sidebar.caption(
-    f"Data bersih: {len(res['df_clean']):,} baris | Fitur terproses: 31"
 )
 
 # ========================= HEADER UTAMA =========================
