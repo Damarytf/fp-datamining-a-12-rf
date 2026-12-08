@@ -39,7 +39,7 @@ GAP_LIMIT = 0.05
 
 
 # ============================================================================
-# 2. TEMA DAN KOMPONEN VISUAL
+# 2. TEMA DAN KOMPONEN VISUAL (HIGH-CONTRAST LIGHT MODE)
 # ============================================================================
 st.markdown(
     """
@@ -47,26 +47,29 @@ st.markdown(
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
     :root {
+        color-scheme: light;
         --ink: #172033;
-        --muted: #65728a;
+        --muted: #526077;
         --teal: #087f8c;
-        --teal-dark: #075c68;
-        --line: #e4eaf1;
+        --teal-dark: #065661;
+        --line: #dbe3ec;
         --surface: #ffffff;
         --canvas: #f5f8fb;
     }
 
-    html, body, [class*="css"] {
+    html, body, .stApp, [data-testid="stAppViewContainer"] {
         font-family: 'Plus Jakarta Sans', sans-serif;
-        color: var(--ink);
+        background-color: var(--canvas) !important;
+        color: var(--ink) !important;
     }
 
-    [data-testid="stAppViewContainer"] {
-        background: var(--canvas);
-    }
-
+    /* Header atas agar ikon & teks tetap terbaca */
     [data-testid="stHeader"] {
-        background: rgba(245, 248, 251, 0.88);
+        background-color: #f5f8fb !important;
+        border-bottom: 1px solid #e6ecf2;
+    }
+    [data-testid="stHeader"] * {
+        color: var(--ink) !important;
     }
 
     .block-container {
@@ -75,15 +78,49 @@ st.markdown(
         padding-bottom: 3.2rem;
     }
 
+    /* Sidebar & seluruh teks di dalamnya */
     [data-testid="stSidebar"] {
-        background: #eef3f7;
-        border-right: 1px solid #e1e8ef;
+        background-color: #eef3f7 !important;
+        border-right: 1px solid #d8e1ea;
     }
-
     [data-testid="stSidebar"] > div:first-child {
         padding-top: 1.4rem;
     }
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] li,
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3,
+    [data-testid="stSidebar"] strong,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] * {
+        color: var(--ink) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {
+        color: var(--muted) !important;
+    }
 
+    /* Paksa teks umum di area utama berwarna gelap (mencegah konflik Dark Mode) */
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] li,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h1,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h2,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h3,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h4,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] strong,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] * {
+        color: var(--ink) !important;
+    }
+
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] * {
+        color: var(--muted) !important;
+    }
+
+    /* Hero Banner */
     .hero {
         position: relative;
         overflow: hidden;
@@ -91,7 +128,7 @@ st.markdown(
         margin-bottom: 1.35rem;
         border: 1px solid rgba(255,255,255,0.12);
         border-radius: 22px;
-        color: #ffffff;
+        color: #ffffff !important;
         background: linear-gradient(118deg, #12243a 0%, #164b5a 57%, #0b8790 100%);
         box-shadow: 0 14px 34px rgba(16, 50, 69, 0.13);
     }
@@ -110,7 +147,7 @@ st.markdown(
     }
 
     .hero-eyebrow {
-        color: #a9f0e8;
+        color: #a9f0e8 !important;
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 1.8px;
@@ -135,7 +172,7 @@ st.markdown(
         z-index: 1;
         max-width: 850px;
         margin: 0.8rem 0 0;
-        color: #d8e8ee;
+        color: #e2f1f5 !important;
         font-size: 0.93rem;
         line-height: 1.7;
     }
@@ -153,7 +190,7 @@ st.markdown(
         padding: 0.36rem 0.7rem;
         border: 1px solid rgba(220, 252, 250, 0.25);
         border-radius: 999px;
-        color: #e4fffb;
+        color: #e4fffb !important;
         background: rgba(255,255,255,0.09);
         font-size: 0.72rem;
         font-weight: 600;
@@ -161,7 +198,7 @@ st.markdown(
 
     .section-title {
         margin: 0.2rem 0 0.2rem;
-        color: var(--ink);
+        color: var(--ink) !important;
         font-size: 1.13rem;
         font-weight: 800;
         letter-spacing: -0.25px;
@@ -169,36 +206,30 @@ st.markdown(
 
     .section-subtitle {
         margin: 0 0 0.9rem;
-        color: var(--muted);
+        color: var(--muted) !important;
         font-size: 0.83rem;
         line-height: 1.6;
     }
 
-    .eyebrow-small {
-        color: var(--teal);
-        font-size: 0.68rem;
-        font-weight: 800;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        margin-bottom: 0.3rem;
-    }
-
+    /* Kartu Metrik */
     div[data-testid="stMetric"] {
         min-height: 122px;
         padding: 1rem 1.1rem;
         border: 1px solid var(--line);
         border-radius: 15px;
-        background: var(--surface);
+        background: var(--surface) !important;
         box-shadow: 0 4px 14px rgba(31, 55, 78, 0.035);
     }
 
-    div[data-testid="stMetricLabel"] {
+    div[data-testid="stMetricLabel"],
+    div[data-testid="stMetricLabel"] * {
         color: var(--muted) !important;
         font-size: 0.78rem !important;
         font-weight: 700 !important;
     }
 
-    div[data-testid="stMetricValue"] {
+    div[data-testid="stMetricValue"],
+    div[data-testid="stMetricValue"] * {
         color: var(--ink) !important;
         font-size: 1.65rem !important;
         font-weight: 800 !important;
@@ -209,70 +240,121 @@ st.markdown(
         font-weight: 700 !important;
     }
 
+    /* Navigasi Tab - Kontras Jelas untuk Aktif & Tidak Aktif */
     .stTabs [data-baseweb="tab-list"] {
         gap: 0.45rem;
         padding: 0.38rem;
-        border: 1px solid #e5ebf1;
+        border: 1px solid #d5dfe9;
         border-radius: 14px;
-        background: #eaf0f5;
+        background: #e4ebf2 !important;
     }
 
     .stTabs [data-baseweb="tab"] {
         height: 46px;
         padding: 0 1.15rem;
         border-radius: 10px;
-        color: #607086 !important;
-        font-size: 0.84rem;
-        font-weight: 700;
+        background: transparent !important;
+    }
+
+    .stTabs [data-baseweb="tab"],
+    .stTabs [data-baseweb="tab"] p,
+    .stTabs [data-baseweb="tab"] span,
+    .stTabs [data-baseweb="tab"] div {
+        color: #334155 !important;
+        font-size: 0.85rem !important;
+        font-weight: 700 !important;
     }
 
     .stTabs [aria-selected="true"] {
-        color: var(--teal-dark) !important;
         background: #ffffff !important;
-        box-shadow: 0 3px 10px rgba(30, 55, 75, 0.07);
+        box-shadow: 0 3px 10px rgba(30, 55, 75, 0.08);
     }
 
+    .stTabs [aria-selected="true"],
+    .stTabs [aria-selected="true"] p,
+    .stTabs [aria-selected="true"] span,
+    .stTabs [aria-selected="true"] div {
+        color: var(--teal-dark) !important;
+    }
+
+    /* Input, Selectbox & Dropdown agar terang dan terbaca */
+    div[data-baseweb="select"] > div,
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="base-input"] > input {
+        background-color: #ffffff !important;
+        color: var(--ink) !important;
+        border-color: #cbd5e1 !important;
+    }
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] div {
+        color: var(--ink) !important;
+    }
+    ul[data-baseweb="menu"],
+    ul[data-baseweb="menu"] li {
+        background-color: #ffffff !important;
+        color: var(--ink) !important;
+    }
+    ul[data-baseweb="menu"] li:hover {
+        background-color: #e6f4f5 !important;
+    }
+
+    /* Tabel & Dataframe */
     div[data-testid="stDataFrame"] {
         overflow: hidden;
         border: 1px solid var(--line);
         border-radius: 12px;
-        background: #ffffff;
+        background: #ffffff !important;
     }
 
+    /* Tombol */
     .stButton > button, .stFormSubmitButton > button,
     [data-testid="stDownloadButton"] > button {
         min-height: 2.65rem;
         border: 0;
         border-radius: 10px;
         color: #ffffff !important;
-        background: linear-gradient(110deg, #087f8c, #086b79);
+        background: linear-gradient(110deg, #087f8c, #086b79) !important;
         font-weight: 700;
         box-shadow: 0 4px 10px rgba(8, 127, 140, 0.14);
         transition: transform 0.15s ease, filter 0.15s ease;
     }
 
+    .stButton > button *, .stFormSubmitButton > button *,
+    [data-testid="stDownloadButton"] > button * {
+        color: #ffffff !important;
+    }
+
     .stButton > button:hover, .stFormSubmitButton > button:hover,
     [data-testid="stDownloadButton"] > button:hover {
-        color: #ffffff !important;
         filter: brightness(0.96);
         transform: translateY(-1px);
     }
 
+    /* Form & Expander */
     [data-testid="stForm"] {
         padding: 1.15rem 1.2rem 0.5rem;
         border: 1px solid var(--line);
         border-radius: 16px;
-        background: #ffffff;
-    }
-
-    div[data-testid="stAlert"] {
-        border-radius: 12px;
+        background: #ffffff !important;
     }
 
     div[data-testid="stExpander"] {
         border: 1px solid var(--line);
         border-radius: 12px;
-        background: #ffffff;
+        background: #ffffff !important;
+    }
+    div[data-testid="stExpander"] summary,
+    div[data-testid="stExpander"] summary * {
+        color: var(--ink) !important;
+        background-color: #ffffff !important;
+    }
+
+    div[data-testid="stAlert"] {
+        border-radius: 12px;
+    }
+    div[data-testid="stAlert"] p,
+    div[data-testid="stAlert"] span {
+        color: var(--ink) !important;
     }
 
     hr {
