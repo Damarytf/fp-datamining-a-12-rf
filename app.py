@@ -25,7 +25,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# ==================== TEMA & CUSTOM CSS ====================
+# ==================== TEMA & CUSTOM CSS (CALM SLATE & TEAL) ====================
 st.markdown(
     """
 <style>
@@ -33,137 +33,131 @@ st.markdown(
 
 html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    color: #0f172a;
+    color: #1e293b;
 }
 
 .stApp {
-    background:
-      radial-gradient(circle at 8% 0%, rgba(234, 88, 12, 0.08), transparent 28%),
-      radial-gradient(circle at 92% 8%, rgba(79, 70, 229, 0.09), transparent 30%),
-      linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    background-color: #f8fafc;
 }
 
 .block-container {
-    max-width: 1400px;
+    max-width: 1380px;
     padding-top: 1.8rem;
     padding-bottom: 3rem;
 }
 
-/* Sidebar modern gelap */
+/* Sidebar terang & bersih */
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%);
-}
-[data-testid="stSidebar"] h1,
-[data-testid="stSidebar"] h2,
-[data-testid="stSidebar"] h3,
-[data-testid="stSidebar"] label,
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] span {
-    color: #f8fafc !important;
+    background-color: #f1f5f9;
+    border-right: 1px solid #e2e8f0;
 }
 
-/* Hero Banner */
+/* Hero Banner kalem & profesional */
 .hero {
-    padding: 1.9rem 2.2rem;
-    border-radius: 22px;
+    padding: 1.8rem 2.1rem;
+    border-radius: 18px;
     color: #ffffff;
-    background: linear-gradient(115deg, #1e1b4b 0%, #4338ca 55%, #ea580c 100%);
-    box-shadow: 0 14px 32px rgba(30, 27, 75, 0.18);
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #115e59 100%);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     margin-bottom: 1.4rem;
 }
 .hero .eyebrow {
     text-transform: uppercase;
-    letter-spacing: 1.8px;
-    font-size: 0.75rem;
+    letter-spacing: 1.6px;
+    font-size: 0.74rem;
     font-weight: 700;
-    color: #fed7aa;
+    color: #99f6e4;
 }
 .hero h1 {
     color: #ffffff !important;
-    font-size: clamp(1.55rem, 2.8vw, 2.35rem) !important;
-    font-weight: 800;
-    line-height: 1.2;
-    margin: 0.45rem 0 0.5rem 0;
+    font-size: clamp(1.5rem, 2.6vw, 2.2rem) !important;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0.4rem 0 0.45rem 0;
 }
 .hero p {
-    color: #f1f5f9;
+    color: #cbd5e1;
     margin: 0;
-    font-size: 0.96rem;
+    font-size: 0.94rem;
 }
 
 /* Subjudul tiap bagian */
 .section-heading {
-    font-size: 1.18rem;
-    font-weight: 800;
-    color: #1e1b4b;
-    margin: 1.1rem 0 0.2rem 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 1rem 0 0.15rem 0;
 }
 .section-subtitle {
-    color: #475569;
-    font-size: 0.9rem;
+    color: #64748b;
+    font-size: 0.88rem;
     margin-bottom: 0.85rem;
 }
 
-/* Kartu Metrik */
+/* Kartu Metrik minimalis */
 div[data-testid="stMetric"] {
     background: #ffffff;
-    border: 1px solid #c7d2fe;
-    border-left: 5px solid #4f46e5;
-    border-radius: 16px;
-    padding: 0.95rem 1.1rem;
-    box-shadow: 0 6px 18px rgba(30, 27, 75, 0.06);
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #0f766e;
+    border-radius: 12px;
+    padding: 0.9rem 1.05rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 div[data-testid="stMetricLabel"] {
-    color: #475569 !important;
-    font-weight: 700;
+    color: #64748b !important;
+    font-weight: 600;
 }
 div[data-testid="stMetricValue"] {
-    color: #312e81 !important;
-    font-weight: 800;
+    color: #0f172a !important;
+    font-weight: 700;
 }
 
-/* Navigasi Tab */
+/* Navigasi Tab kalem */
 .stTabs [data-baseweb="tab-list"] {
-    gap: 8px;
-    background: #e0e7ff;
-    padding: 6px;
-    border-radius: 14px;
+    gap: 6px;
+    background: #e2e8f0;
+    padding: 5px;
+    border-radius: 12px;
 }
 .stTabs [data-baseweb="tab"] {
-    height: 44px;
-    border-radius: 10px;
+    height: 42px;
+    border-radius: 9px;
     padding: 0 18px;
-    color: #1e293b !important;
-    font-weight: 700;
+    color: #475569 !important;
+    font-weight: 600;
 }
 .stTabs [aria-selected="true"] {
     background: #ffffff !important;
-    color: #c2410c !important;
-    box-shadow: 0 4px 12px rgba(30, 27, 75, 0.10);
+    color: #0f766e !important;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 /* Tabel & Dataframe */
 div[data-testid="stDataFrame"] {
-    border: 1px solid #cbd5e1;
-    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
     overflow: hidden;
     background: #ffffff;
 }
 
-/* Tombol Form */
+/* Tombol solid kalem */
 .stButton > button, .stFormSubmitButton > button {
     border: 0;
-    border-radius: 12px;
-    background: linear-gradient(100deg, #4338ca, #ea580c);
+    border-radius: 10px;
+    background-color: #0f766e;
     color: #ffffff !important;
-    font-weight: 700;
-    padding: 0.65rem 1.4rem;
-    transition: all 0.2s ease;
+    font-weight: 600;
+    padding: 0.6rem 1.35rem;
+    transition: background-color 0.2s ease;
 }
 .stButton > button:hover, .stFormSubmitButton > button:hover {
+    background-color: #115e59;
     color: #ffffff !important;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.28);
+}
+
+hr {
+    border-color: #e2e8f0;
 }
 
 footer {visibility: hidden;}
@@ -325,9 +319,9 @@ def run_pipeline(df_raw: pd.DataFrame, n_estimators: int, max_depth):
 st.markdown(
     """
 <div class="hero">
-    <div class="eyebrow">Data Mining Project · Random Forest Classifier</div>
+    <div class="eyebrow">Data Mining · Random Forest Classifier</div>
     <h1>Klasifikasi Tingkat Obesitas Berdasarkan Pola Makan & Aktivitas Fisik</h1>
-    <p>Eksplorasi dataset FP-DM-A-12-DATASET.csv, perbandingan performa model, evaluasi validasi silang, dan simulasi prediksi interaktif.</p>
+    <p>Eksplorasi dataset FP-DM-A-12-DATASET.csv, perbandingan performa model, validasi silang, dan simulasi prediksi.</p>
 </div>
 """,
     unsafe_allow_html=True,
@@ -337,7 +331,7 @@ df_raw = load_data("FP-DM-A-12-DATASET.csv")
 
 # ==================== SIDEBAR ====================
 st.sidebar.header("⚙️ Konfigurasi Model")
-st.sidebar.write("Atur hyperparameter Random Forest untuk melihat dampaknya pada akurasi dan overfitting.")
+st.sidebar.write("Sesuaikan parameter Random Forest untuk mengamati performa dan generalisasi.")
 n_estimators = st.sidebar.slider("Jumlah Pohon (n_estimators)", 50, 300, 100, 50)
 limit_depth = st.sidebar.checkbox("Batasi Kedalaman Pohon (max_depth)", False)
 max_depth = (
@@ -374,7 +368,7 @@ with tab1:
   with col_eda1:
     st.markdown(
         '<div class="section-heading">Distribusi Kelas Target (NObeyesdad)</div>'
-        '<div class="section-subtitle">Proporsi sampel pada ketujuh kategori tingkat obesitas.</div>',
+        '<div class="section-subtitle">Jumlah sampel pada ketujuh kategori tingkat obesitas.</div>',
         unsafe_allow_html=True,
     )
     fig1, ax1 = plt.subplots(figsize=(7.5, 4.6))
@@ -383,7 +377,7 @@ with tab1:
         data=res["df_clean"],
         y="NObeyesdad",
         order=order,
-        palette="viridis",
+        palette="crest",
         ax=ax1,
     )
     ax1.set_xlabel("Jumlah Sampel")
@@ -412,7 +406,7 @@ with tab1:
         normalize="index",
     ) * 100
     fig_cat, ax_cat = plt.subplots(figsize=(7.5, 4.0))
-    ctab.plot(kind="barh", stacked=True, colormap="Set2", ax=ax_cat)
+    ctab.plot(kind="barh", stacked=True, colormap="GnBu", ax=ax_cat)
     ax_cat.set_xlabel("Persentase (%)")
     ax_cat.set_ylabel("")
     ax_cat.legend(title=selected_cat, bbox_to_anchor=(1.02, 1), loc="upper left")
@@ -432,7 +426,7 @@ with tab1:
 with tab2:
   st.markdown(
       '<div class="section-heading">Uji Threshold Kelayakan Random Forest</div>'
-      '<div class="section-subtitle">Evaluasi performa model utama terhadap patokan akurasi, Macro F1, dan batas selisih overfitting.</div>',
+      '<div class="section-subtitle">Evaluasi performa model utama terhadap patokan akurasi, Macro F1, dan selisih overfitting.</div>',
       unsafe_allow_html=True,
   )
   m1, m2, m3 = st.columns(3)
@@ -482,10 +476,10 @@ with tab2:
         ["Test Acc", "Macro F1 (Test)"]
     ]
     df_plot.plot(
-        kind="bar", ax=ax_bench, color=["#4338ca", "#ea580c"], width=0.65
+        kind="bar", ax=ax_bench, color=["#64748b", "#0f766e"], width=0.65
     )
     ax_bench.axhline(
-        0.85, color="#dc2626", linestyle="--", linewidth=1.3, label="Target (0.85)"
+        0.85, color="#b91c1c", linestyle="--", linewidth=1.2, label="Target (0.85)"
     )
     ax_bench.set_ylim(0, 1.08)
     ax_bench.set_ylabel("Skor")
@@ -513,7 +507,7 @@ with tab2:
         res["cm"],
         annot=True,
         fmt="d",
-        cmap="Blues",
+        cmap="PuBuGn",
         xticklabels=res["le"].classes_,
         yticklabels=res["le"].classes_,
         ax=ax_cm,
@@ -533,7 +527,7 @@ with tab2:
     )
     fig_imp, ax_imp = plt.subplots(figsize=(7, 5.2))
     top15 = res["importances"].head(15).sort_values(ascending=True)
-    ax_imp.barh(top15.index, top15.values, color="#4f46e5")
+    ax_imp.barh(top15.index, top15.values, color="#0f766e")
     ax_imp.set_xlabel("Importance Score")
     sns.despine(top=True, right=True)
     plt.tight_layout()
@@ -619,7 +613,7 @@ with tab3:
           ],
       )
 
-    submitted = st.form_submit_button("🔍 Prediksi Kategori Obesitas")
+    submitted = st.form_submit_button("Prediksi Kategori Obesitas")
 
   if submitted:
     input_df = pd.DataFrame([{
@@ -668,7 +662,7 @@ with tab3:
       ax_prob.barh(
           proba_sorted["Kategori"],
           proba_sorted["Probabilitas (%)"],
-          color="#ea580c",
+          color="#0f766e",
       )
       ax_prob.set_xlabel("Probabilitas (%)")
       ax_prob.set_xlim(0, 105)
