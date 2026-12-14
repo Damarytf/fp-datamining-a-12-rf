@@ -1,9 +1,9 @@
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
+import seaborn as sns
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
@@ -25,7 +25,7 @@ import streamlit as st
 # ============================================================================
 st.set_page_config(
     page_title="Obesity Insight | Klasifikasi Tingkat Obesitas",
-    page_icon="🩺",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -37,176 +37,340 @@ ACCURACY_TARGET = 0.85
 F1_TARGET = 0.85
 GAP_LIMIT = 0.05
 
-# Label ramah baca + warna, diurutkan dari berat kurang sampai obesitas III.
-CLASS_INFO = {
-    "Insufficient_Weight": ("Berat Kurang", "#38bdf8"),
-    "Normal_Weight": ("Berat Normal", "#22c55e"),
-    "Overweight_Level_I": ("Overweight I", "#facc15"),
-    "Overweight_Level_II": ("Overweight II", "#fb923c"),
-    "Obesity_Type_I": ("Obesitas I", "#f97360"),
-    "Obesity_Type_II": ("Obesitas II", "#e11d48"),
-    "Obesity_Type_III": ("Obesitas III", "#9f1239"),
-}
-PALETTE = ["#0d9488", "#6366f1", "#f59e0b", "#ec4899", "#0ea5e9"]
-
-
-def label_of(name):
-    return CLASS_INFO.get(name, (str(name).replace("_", " "), "#0d9488"))[0]
-
-
-def color_of(name):
-    return CLASS_INFO.get(name, ("", "#0d9488"))[1]
-
-
-def ordered(classes):
-    keys = list(CLASS_INFO)
-    return sorted(classes, key=lambda c: keys.index(c) if c in keys else len(keys))
-
 
 # ============================================================================
-# 2. TEMA
+# 2. TEMA DAN KOMPONEN VISUAL (HIGH-CONTRAST LIGHT MODE)
 # ============================================================================
 st.markdown(
     """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-html, body, .stApp, .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4 {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-.stApp {
-    background:
-        radial-gradient(900px 420px at 100% 0%, rgba(99,102,241,.10), transparent 60%),
-        radial-gradient(700px 420px at 20% 0%, rgba(13,148,136,.10), transparent 60%),
-        #f4f7fb;
-}
-[data-testid="stHeader"] { background: transparent; }
-.block-container { max-width: 1400px; padding-top: 2.6rem; padding-bottom: 3rem; }
-footer { visibility: hidden; }
+    :root {
+        color-scheme: light;
+        --ink: #172033;
+        --muted: #526077;
+        --teal: #087f8c;
+        --teal-dark: #065661;
+        --line: #dbe3ec;
+        --surface: #ffffff;
+        --canvas: #f5f8fb;
+    }
 
-/* ---------- Sidebar ---------- */
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0b2a3c 0%, #0f4c5c 55%, #0f766e 100%);
-}
-[data-testid="stSidebar"] p, [data-testid="stSidebar"] label,
-[data-testid="stSidebar"] li, [data-testid="stSidebar"] [data-testid="stSliderTickBar"] * {
-    color: #e6fffa !important;
-}
-[data-testid="stSidebar"] [data-testid="stSliderThumbValue"] { color: #fde68a !important; }
-[data-testid="stSidebar"] hr { border-color: rgba(255,255,255,.18); }
+    html, body, .stApp, [data-testid="stAppViewContainer"] {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: var(--canvas) !important;
+        color: var(--ink) !important;
+    }
 
-.brand { display: flex; align-items: center; gap: .75rem; margin-bottom: .4rem; }
-.brand-logo {
-    width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center;
-    font-size: 1.5rem; background: linear-gradient(135deg, #5eead4, #818cf8);
-    box-shadow: 0 8px 20px rgba(0,0,0,.25);
-}
-.brand b { display: block; color: #fff; font-size: 1.08rem; font-weight: 800; }
-.brand span { color: #99f6e4; font-size: .74rem; }
-.side-label {
-    color: #5eead4; font-size: .68rem; font-weight: 800; letter-spacing: 1.6px;
-    text-transform: uppercase; margin: .6rem 0 .2rem;
-}
+    /* Header atas agar ikon & teks tetap terbaca */
+    [data-testid="stHeader"] {
+        background-color: #f5f8fb !important;
+        border-bottom: 1px solid #e6ecf2;
+    }
+    [data-testid="stHeader"] * {
+        color: var(--ink) !important;
+    }
 
-/* Menu navigasi (radio yang dibuat seperti tombol) */
-[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([data-testid="stRadio"]),
-[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] > * { width: 100% !important; }
-[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] { gap: .45rem; width: 100%; }
-[data-testid="stSidebar"] [data-testid="stRadio"],
-[data-testid="stSidebar"] [data-testid="stRadio"] > div { width: 100%; }
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    width: 100%; margin: 0; padding: .7rem .9rem; border-radius: 13px; cursor: pointer;
-    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.10);
-    transition: all .15s ease;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: rgba(255,255,255,.16); transform: translateX(3px);
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
-    background: #fff; border-color: #fff; box-shadow: 0 8px 18px rgba(0,0,0,.22);
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p {
-    color: #0f4c5c !important; font-weight: 800;
-}
+    .block-container {
+        max-width: 1460px;
+        padding-top: 1.7rem;
+        padding-bottom: 3.2rem;
+    }
 
-.side-card {
-    display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .3rem;
-}
-.side-card div {
-    padding: .6rem .7rem; border-radius: 12px; background: rgba(255,255,255,.09);
-}
-.side-card b { display: block; color: #fff; font-size: 1.05rem; }
-.side-card span { color: #99f6e4; font-size: .68rem; }
+    /* Sidebar & seluruh teks di dalamnya */
+    [data-testid="stSidebar"] {
+        background-color: #eef3f7 !important;
+        border-right: 1px solid #d8e1ea;
+    }
+    [data-testid="stSidebar"] > div:first-child {
+        padding-top: 1.4rem;
+    }
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] li,
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3,
+    [data-testid="stSidebar"] strong,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] * {
+        color: var(--ink) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {
+        color: var(--muted) !important;
+    }
 
-/* ---------- Hero ---------- */
-.hero {
-    position: relative; overflow: hidden; border-radius: 26px; padding: 2.1rem 2.3rem;
-    margin-bottom: 1.3rem; color: #fff;
-    background: linear-gradient(120deg, #0f766e 0%, #0891b2 45%, #6366f1 100%);
-    box-shadow: 0 18px 40px rgba(14,116,144,.28);
-}
-.hero::after {
-    content: ""; position: absolute; width: 330px; height: 330px; right: -80px; top: -150px;
-    border-radius: 50%; background: rgba(255,255,255,.10);
-    box-shadow: 0 0 0 34px rgba(255,255,255,.06), 0 0 0 72px rgba(255,255,255,.04);
-}
-.hero small { font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: #ccfbf1; }
-.hero h1 { color: #fff; font-size: clamp(1.5rem, 2.8vw, 2.3rem); font-weight: 800; margin: .4rem 0; padding: 0; line-height: 1.2; max-width: 880px; }
-.stApp .hero p { color: #ecfeff; margin: 0; max-width: 760px; font-size: .93rem; }
-.chip {
-    display: inline-block; margin: 1rem .4rem 0 0; padding: .32rem .75rem; border-radius: 99px;
-    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
-    font-size: .74rem; font-weight: 600;
-}
+    /* Paksa teks umum di area utama berwarna gelap (mencegah konflik Dark Mode) */
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] li,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h1,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h2,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h3,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] h4,
+    [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] strong,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] * {
+        color: var(--ink) !important;
+    }
 
-/* ---------- Judul bagian & kartu ---------- */
-.section { margin: .7rem 0 .8rem; padding-left: .8rem; border-left: 5px solid #0d9488; }
-.section b { display: block; font-size: 1.12rem; font-weight: 800; color: #14213d; }
-.section span { font-size: .82rem; color: #64748b; }
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] * {
+        color: var(--muted) !important;
+    }
 
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .9rem; margin-bottom: 1rem; }
-.kpi {
-    background: #fff; border-radius: 20px; padding: 1.1rem 1.2rem; border-top: 5px solid var(--c);
-    box-shadow: 0 8px 22px rgba(20,33,61,.07); transition: transform .15s ease;
-}
-.kpi:hover { transform: translateY(-4px); }
-.kpi i { font-style: normal; font-size: 1.5rem; }
-.kpi span { display: block; color: #64748b; font-size: .76rem; font-weight: 700; margin-top: .3rem; }
-.kpi b { display: block; color: var(--c); font-size: 1.9rem; font-weight: 800; line-height: 1.25; }
-.kpi em { font-style: normal; font-size: .72rem; font-weight: 700; color: #475569; }
+    /* Hero Banner */
+    .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 2rem 2.2rem;
+        margin-bottom: 1.35rem;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 22px;
+        color: #ffffff !important;
+        background: linear-gradient(118deg, #12243a 0%, #164b5a 57%, #0b8790 100%);
+        box-shadow: 0 14px 34px rgba(16, 50, 69, 0.13);
+    }
 
-/* Kartu grafik, form, tabel */
-[data-testid="stPlotlyChart"], [data-testid="stForm"], [data-testid="stDataFrame"],
-[data-testid="stExpander"] details {
-    background: #fff; border-radius: 18px; border: 1px solid #e5ebf3;
-    box-shadow: 0 8px 22px rgba(20,33,61,.05); overflow: hidden;
-}
-[data-testid="stForm"] { padding: 1.3rem; }
+    .hero::after {
+        content: "";
+        position: absolute;
+        width: 280px;
+        height: 280px;
+        right: -75px;
+        top: -145px;
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 50%;
+        box-shadow: 0 0 0 28px rgba(255,255,255,0.035),
+                    0 0 0 58px rgba(255,255,255,0.025);
+    }
 
-.stFormSubmitButton button, .stDownloadButton button {
-    border: 0; border-radius: 12px; min-height: 2.9rem;
-    background: linear-gradient(110deg, #0d9488, #6366f1);
-    box-shadow: 0 8px 18px rgba(79,70,229,.25);
-}
-.stFormSubmitButton button p, .stDownloadButton button p { color: #fff !important; font-weight: 800; }
+    .hero-eyebrow {
+        color: #a9f0e8 !important;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+        margin-bottom: 0.65rem;
+    }
 
-/* Kartu hasil prediksi */
-.result {
-    border-radius: 24px; padding: 1.6rem; text-align: center; color: #14213d; background: #fff;
-    border: 3px solid var(--c); box-shadow: 0 16px 36px rgba(20,33,61,.12);
-}
-.result span { font-size: .72rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #64748b; }
-.result b { display: block; font-size: 2.1rem; font-weight: 800; margin: .3rem 0 .7rem; }
-.result .dot { display: inline-block; width: 70px; height: 8px; border-radius: 99px; background: var(--c); }
-.result p { margin: .8rem 0 0; font-size: .9rem; }
-</style>
-""",
+    .hero h1 {
+        position: relative;
+        z-index: 1;
+        max-width: 900px;
+        margin: 0;
+        color: #ffffff !important;
+        font-size: clamp(1.65rem, 3vw, 2.5rem) !important;
+        font-weight: 800 !important;
+        line-height: 1.2;
+        letter-spacing: -0.8px;
+    }
+
+    .hero p {
+        position: relative;
+        z-index: 1;
+        max-width: 850px;
+        margin: 0.8rem 0 0;
+        color: #e2f1f5 !important;
+        font-size: 0.93rem;
+        line-height: 1.7;
+    }
+
+    .hero-tags {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1.15rem;
+    }
+
+    .hero-tag {
+        padding: 0.36rem 0.7rem;
+        border: 1px solid rgba(220, 252, 250, 0.25);
+        border-radius: 999px;
+        color: #e4fffb !important;
+        background: rgba(255,255,255,0.09);
+        font-size: 0.72rem;
+        font-weight: 600;
+    }
+
+    .section-title {
+        margin: 0.2rem 0 0.2rem;
+        color: var(--ink) !important;
+        font-size: 1.13rem;
+        font-weight: 800;
+        letter-spacing: -0.25px;
+    }
+
+    .section-subtitle {
+        margin: 0 0 0.9rem;
+        color: var(--muted) !important;
+        font-size: 0.83rem;
+        line-height: 1.6;
+    }
+
+    /* Kartu Metrik */
+    div[data-testid="stMetric"] {
+        min-height: 122px;
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: var(--surface) !important;
+        box-shadow: 0 4px 14px rgba(31, 55, 78, 0.035);
+    }
+
+    div[data-testid="stMetricLabel"],
+    div[data-testid="stMetricLabel"] * {
+        color: var(--muted) !important;
+        font-size: 0.78rem !important;
+        font-weight: 700 !important;
+    }
+
+    div[data-testid="stMetricValue"],
+    div[data-testid="stMetricValue"] * {
+        color: var(--ink) !important;
+        font-size: 1.65rem !important;
+        font-weight: 800 !important;
+    }
+
+    div[data-testid="stMetricDelta"] {
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+    }
+
+    /* Navigasi Tab - Kontras Jelas untuk Aktif & Tidak Aktif */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 0.45rem;
+        padding: 0.38rem;
+        border: 1px solid #d5dfe9;
+        border-radius: 14px;
+        background: #e4ebf2 !important;
+    }
+
+    .stTabs [data-baseweb="tab"] {
+        height: 46px;
+        padding: 0 1.15rem;
+        border-radius: 10px;
+        background: transparent !important;
+    }
+
+    .stTabs [data-baseweb="tab"],
+    .stTabs [data-baseweb="tab"] p,
+    .stTabs [data-baseweb="tab"] span,
+    .stTabs [data-baseweb="tab"] div {
+        color: #334155 !important;
+        font-size: 0.85rem !important;
+        font-weight: 700 !important;
+    }
+
+    .stTabs [aria-selected="true"] {
+        background: #ffffff !important;
+        box-shadow: 0 3px 10px rgba(30, 55, 75, 0.08);
+    }
+
+    .stTabs [aria-selected="true"],
+    .stTabs [aria-selected="true"] p,
+    .stTabs [aria-selected="true"] span,
+    .stTabs [aria-selected="true"] div {
+        color: var(--teal-dark) !important;
+    }
+
+    /* Input, Selectbox & Dropdown agar terang dan terbaca */
+    div[data-baseweb="select"] > div,
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="base-input"] > input {
+        background-color: #ffffff !important;
+        color: var(--ink) !important;
+        border-color: #cbd5e1 !important;
+    }
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] div {
+        color: var(--ink) !important;
+    }
+    ul[data-baseweb="menu"],
+    ul[data-baseweb="menu"] li {
+        background-color: #ffffff !important;
+        color: var(--ink) !important;
+    }
+    ul[data-baseweb="menu"] li:hover {
+        background-color: #e6f4f5 !important;
+    }
+
+    /* Tabel & Dataframe */
+    div[data-testid="stDataFrame"] {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #ffffff !important;
+    }
+
+    /* Tombol */
+    .stButton > button, .stFormSubmitButton > button,
+    [data-testid="stDownloadButton"] > button {
+        min-height: 2.65rem;
+        border: 0;
+        border-radius: 10px;
+        color: #ffffff !important;
+        background: linear-gradient(110deg, #087f8c, #086b79) !important;
+        font-weight: 700;
+        box-shadow: 0 4px 10px rgba(8, 127, 140, 0.14);
+        transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .stButton > button *, .stFormSubmitButton > button *,
+    [data-testid="stDownloadButton"] > button * {
+        color: #ffffff !important;
+    }
+
+    .stButton > button:hover, .stFormSubmitButton > button:hover,
+    [data-testid="stDownloadButton"] > button:hover {
+        filter: brightness(0.96);
+        transform: translateY(-1px);
+    }
+
+    /* Form & Expander */
+    [data-testid="stForm"] {
+        padding: 1.15rem 1.2rem 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #ffffff !important;
+    }
+
+    div[data-testid="stExpander"] {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #ffffff !important;
+    }
+    div[data-testid="stExpander"] summary,
+    div[data-testid="stExpander"] summary * {
+        color: var(--ink) !important;
+        background-color: #ffffff !important;
+    }
+
+    div[data-testid="stAlert"] {
+        border-radius: 12px;
+    }
+    div[data-testid="stAlert"] p,
+    div[data-testid="stAlert"] span {
+        color: var(--ink) !important;
+    }
+
+    hr {
+        margin: 1.3rem 0;
+        border-color: var(--line);
+    }
+
+    footer { visibility: hidden; }
+    </style>
+    """,
     unsafe_allow_html=True,
 )
 
 
 # ============================================================================
-# 3. FUNGSI DATA DAN PEMODELAN (logika sama seperti versi asli)
+# 3. FUNGSI DATA DAN PEMODELAN
 # ============================================================================
 @st.cache_data(show_spinner=False)
 def load_data(file_name: str) -> pd.DataFrame:
@@ -395,92 +559,100 @@ def run_pipeline(df_raw: pd.DataFrame, n_estimators: int, max_depth):
 # 4. FUNGSI BANTU TAMPILAN
 # ============================================================================
 def section_heading(title: str, subtitle: str = ""):
+  subtitle_html = (
+      f'<div class="section-subtitle">{subtitle}</div>' if subtitle else ""
+  )
   st.markdown(
-      f'<div class="section"><b>{title}</b><span>{subtitle}</span></div>',
+      f'<div class="section-title">{title}</div>{subtitle_html}',
       unsafe_allow_html=True,
   )
 
 
-def kpi_cards(cards):
-  """cards: daftar (ikon, judul, nilai, keterangan, warna)."""
-  html = "".join(
-      f'<div class="kpi" style="--c:{color}"><i>{icon}</i><span>{title}</span>'
-      f"<b>{value}</b><em>{note}</em></div>"
-      for icon, title, value, note, color in cards
+def style_axis(ax, grid_axis="x"):
+  ax.set_axisbelow(True)
+  ax.grid(axis=grid_axis, color="#e9eef3", linewidth=0.8)
+  ax.spines["top"].set_visible(False)
+  ax.spines["right"].set_visible(False)
+  ax.spines["left"].set_color("#d9e2ea")
+  ax.spines["bottom"].set_color("#d9e2ea")
+  ax.tick_params(colors="#56657a", labelsize=8.5)
+
+
+def format_metric_table(dataframe: pd.DataFrame) -> pd.io.formats.style.Styler:
+  numeric_columns = dataframe.select_dtypes(include=[np.number]).columns
+  formatters = {column: "{:.4f}" for column in numeric_columns}
+  return dataframe.style.format(formatters).set_properties(
+      **{"text-align": "left", "font-size": "12px"}
   )
-  st.markdown(f'<div class="kpis">{html}</div>', unsafe_allow_html=True)
-
-
-def show_chart(fig, height=380):
-  fig.update_layout(
-      height=height,
-      margin=dict(l=28, r=32, t=56, b=16),
-      paper_bgcolor="#ffffff",
-      plot_bgcolor="#ffffff",
-      font=dict(family="Plus Jakarta Sans, sans-serif", color="#334155", size=12),
-      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, title_text=""),
-  )
-  fig.update_xaxes(gridcolor="#eef2f7", zeroline=False, automargin=True)
-  fig.update_yaxes(gridcolor="#eef2f7", zeroline=False, automargin=True)
-  st.plotly_chart(
-      fig, use_container_width=True, theme=None, config={"displayModeBar": False}
-  )
-
-
-def thousands(value):
-  return f"{value:,}".replace(",", ".")
 
 
 # ============================================================================
-# 5. SIDEBAR
+# 5. HEADER UTAMA
+# ============================================================================
+st.markdown(
+    """
+    <div class="hero">
+        <div class="hero-eyebrow">Data Mining · Machine Learning Dashboard</div>
+        <h1>Klasifikasi Tingkat Obesitas Berdasarkan Pola Makan dan Aktivitas Fisik</h1>
+        <p>
+            Dashboard interaktif untuk mengeksplorasi dataset, membandingkan performa
+            algoritma klasifikasi, mengevaluasi model Random Forest, dan mencoba
+            simulasi prediksi berdasarkan karakteristik yang dimasukkan.
+        </p>
+        <div class="hero-tags">
+            <span class="hero-tag">Random Forest</span>
+            <span class="hero-tag">Decision Tree</span>
+            <span class="hero-tag">5-Fold Cross-Validation</span>
+            <span class="hero-tag">Interactive Prediction</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# ============================================================================
+# 6. SIDEBAR DAN KONFIGURASI MODEL
 # ============================================================================
 with st.sidebar:
-  st.markdown(
-      '<div class="brand"><div class="brand-logo">🩺</div><div>'
-      "<b>Obesity Insight</b><span>Data Mining Dashboard</span></div></div>",
-      unsafe_allow_html=True,
+  st.markdown("### ⚙️ Pengaturan Model")
+  st.caption(
+      "Atur parameter Random Forest untuk melihat pengaruhnya terhadap performa"
+      " model."
   )
-  st.markdown('<div class="side-label">Menu</div>', unsafe_allow_html=True)
-  page = st.radio(
-      "Menu",
-      ["📊  Ringkasan Data", "🏆  Evaluasi Model", "🔮  Simulasi Prediksi"],
-      label_visibility="collapsed",
-  )
-  st.divider()
-  st.markdown('<div class="side-label">Pengaturan Model</div>', unsafe_allow_html=True)
+
   n_estimators = st.slider(
-      "Jumlah pohon (n_estimators)", 50, 300, 100, 50,
+      "Jumlah pohon (n_estimators)",
+      min_value=50,
+      max_value=300,
+      value=100,
+      step=50,
       help="Semakin banyak pohon, proses pelatihan dapat menjadi lebih lama.",
   )
-  limit_depth = st.toggle("Batasi kedalaman pohon", value=False)
+
+  limit_depth = st.toggle(
+      "Batasi kedalaman pohon",
+      value=False,
+      help=(
+          "Aktifkan untuk membatasi kompleksitas setiap pohon pada Random"
+          " Forest."
+      ),
+  )
   max_depth = (
       st.slider("Kedalaman maksimum (max_depth)", 3, 25, 10, 1)
       if limit_depth
       else None
   )
+
   st.divider()
+  st.markdown("**Skema evaluasi**")
   st.markdown(
-      '<div class="side-label">Skema Evaluasi</div><div class="side-card">'
-      "<div><b>80%</b><span>Data latih</span></div>"
-      "<div><b>20%</b><span>Data uji</span></div>"
-      "<div><b>5-Fold</b><span>Stratified CV</span></div>"
-      "<div><b>42</b><span>Random state</span></div></div>",
-      unsafe_allow_html=True,
+      "- Data latih: **80%**\n"
+      "- Data uji: **20%**\n"
+      "- Validasi: **Stratified 5-Fold**\n"
+      "- Random state: **42**"
   )
-
-
-# ============================================================================
-# 6. HEADER
-# ============================================================================
-st.markdown(
-    '<div class="hero"><small>Data Mining · Machine Learning</small>'
-    "<h1>Klasifikasi Tingkat Obesitas Berdasarkan Pola Makan dan Aktivitas Fisik</h1>"
-    "<p>Jelajahi dataset, bandingkan algoritma klasifikasi, dan coba simulasi "
-    "prediksi secara interaktif.</p>"
-    '<span class="chip">🌲 Random Forest</span><span class="chip">🌿 Decision Tree</span>'
-    '<span class="chip">🔁 5-Fold CV</span><span class="chip">🔮 Prediksi Interaktif</span></div>',
-    unsafe_allow_html=True,
-)
+  st.caption("Perubahan parameter akan memicu pelatihan ulang model.")
 
 
 # ============================================================================
@@ -488,77 +660,171 @@ st.markdown(
 # ============================================================================
 try:
   df_raw = load_data(DATA_FILE)
-  res = run_pipeline(df_raw, n_estimators=n_estimators, max_depth=max_depth)
+  res = run_pipeline(
+      df_raw,
+      n_estimators=n_estimators,
+      max_depth=max_depth,
+  )
 except FileNotFoundError as error:
   st.error(str(error))
+  st.info(
+      f"Pastikan **{DATA_FILE}** berada dalam satu folder dengan file Python"
+      " ini, kemudian jalankan kembali aplikasi."
+  )
   st.stop()
 except Exception as error:
   st.error(f"Aplikasi tidak dapat memproses dataset: {error}")
+  st.info(
+      "Periksa struktur dataset, kelengkapan kolom, dan versi library "
+      "scikit-learn yang digunakan."
+  )
   st.stop()
 
-classes = list(res["label_encoder"].classes_)
-order = ordered(classes)
-order_labels = [label_of(c) for c in order]
-
 
 # ============================================================================
-# HALAMAN 1 — RINGKASAN DATA
+# 8. NAVIGASI KONTEN
 # ============================================================================
-if page.endswith("Ringkasan Data"):
-  kpi_cards([
-      ("🗂️", "Jumlah data awal", thousands(res["total_raw"]), "Sebelum dibersihkan", "#6366f1"),
-      ("🧹", "Data duplikat", thousands(res["duplicates_removed"]), "Sudah dihapus", "#f59e0b"),
-      ("✅", "Data bersih", thousands(res["total_clean"]), "Dipakai untuk model", "#0d9488"),
-      ("🧩", "Fitur input", len(res["num_cols"]) + len(res["cat_cols"]),
-       f"{len(res['num_cols'])} numerik · {len(res['cat_cols'])} kategorikal", "#ec4899"),
-  ])
+tab_data, tab_model, tab_prediction = st.tabs([
+    "📁  Ringkasan Data",
+    "📈  Evaluasi Model",
+    "🧪  Simulasi Prediksi",
+])
 
-  counts = res["df_clean"][TARGET_COLUMN].value_counts().reindex(order)
-  left, right = st.columns([1, 1.15], gap="large")
 
-  with left:
-    section_heading("Distribusi Kategori Target", "Komposisi setiap tingkat obesitas.")
-    fig = go.Figure(go.Pie(
-        labels=order_labels, values=counts.values, hole=0.62, sort=False,
-        direction="clockwise",
-        marker=dict(colors=[color_of(c) for c in order], line=dict(color="#fff", width=3)),
-        textinfo="percent",
-        hovertemplate="<b>%{label}</b><br>%{value} data (%{percent})<extra></extra>",
-    ))
-    fig.add_annotation(
-        text=f"<b>{thousands(res['total_clean'])}</b><br>data", showarrow=False,
-        font=dict(size=20, color="#14213d"),
+# ----------------------------------------------------------------------------
+# TAB 1 — RINGKASAN DATA
+# ----------------------------------------------------------------------------
+with tab_data:
+  section_heading(
+      "Gambaran Umum Dataset",
+      "Ringkasan kondisi data setelah pemeriksaan dan penghapusan baris"
+      " duplikat.",
+  )
+
+  metric_columns = st.columns(4)
+  metric_columns[0].metric(
+      "Jumlah data awal", f"{res['total_raw']:,}".replace(",", ".")
+  )
+  metric_columns[1].metric(
+      "Data duplikat", f"{res['duplicates_removed']:,}".replace(",", ".")
+  )
+  metric_columns[2].metric(
+      "Data setelah dibersihkan", f"{res['total_clean']:,}".replace(",", ".")
+  )
+  metric_columns[3].metric(
+      "Jumlah fitur input",
+      str(len(res["num_cols"]) + len(res["cat_cols"])),
+  )
+
+  st.divider()
+
+  left_eda, right_eda = st.columns([1, 1.15], gap="large")
+
+  with left_eda:
+    section_heading(
+        "Distribusi Kategori Target",
+        "Jumlah data pada setiap kategori tingkat obesitas (NObeyesdad).",
     )
-    show_chart(fig, 420)
+    class_counts = res["df_clean"][TARGET_COLUMN].value_counts().sort_values()
+    fig_distribution, ax_distribution = plt.subplots(figsize=(7.2, 4.7))
+    bar_colors = sns.color_palette("crest", n_colors=len(class_counts))
+    bars = ax_distribution.barh(
+        class_counts.index.astype(str),
+        class_counts.values,
+        color=bar_colors,
+        height=0.68,
+    )
+    ax_distribution.bar_label(
+        bars,
+        labels=[f"{value:,}".replace(",", ".") for value in class_counts.values],
+        padding=4,
+        fontsize=8.5,
+        color="#425168",
+        fontweight="bold",
+    )
+    ax_distribution.set_xlabel("Jumlah sampel", color="#56657a", fontsize=9)
+    ax_distribution.set_ylabel("")
+    ax_distribution.set_xlim(0, class_counts.max() * 1.18)
+    style_axis(ax_distribution, "x")
+    fig_distribution.tight_layout()
+    st.pyplot(fig_distribution, use_container_width=True)
+    plt.close(fig_distribution)
 
-  with right:
-    section_heading("Komposisi Kebiasaan", "Proporsi kebiasaan pada setiap kategori.")
+    st.caption(
+        f"Terdapat **{len(class_counts)} kategori** target. "
+        "Panjang batang menunjukkan jumlah observasi pada masing-masing"
+        " kategori."
+    )
+
+  with right_eda:
+    section_heading(
+        "Komposisi Kebiasaan",
+        "Bandingkan proporsi nilai suatu fitur kategorikal pada setiap kategori"
+        " target.",
+    )
     if res["cat_cols"]:
-      default = "FAVC" if "FAVC" in res["cat_cols"] else res["cat_cols"][0]
-      selected = st.selectbox(
-          "Pilih fitur kategorikal", res["cat_cols"],
-          index=res["cat_cols"].index(default),
+      default_feature = (
+          "FAVC" if "FAVC" in res["cat_cols"] else res["cat_cols"][0]
       )
-      cross = pd.crosstab(
-          res["df_clean"][TARGET_COLUMN], res["df_clean"][selected], normalize="index"
-      ).reindex(order) * 100
-      fig = go.Figure()
-      for i, column in enumerate(cross.columns):
-        fig.add_bar(
-            name=str(column), y=order_labels, x=cross[column], orientation="h",
-            marker_color=PALETTE[i % len(PALETTE)],
-            hovertemplate="%{y}: %{x:.1f}%<extra>" + str(column) + "</extra>",
-        )
-      fig.update_layout(barmode="stack")
-      fig.update_xaxes(range=[0, 100], ticksuffix="%")
-      fig.update_yaxes(autorange="reversed")
-      show_chart(fig, 336)
+      selected_cat = st.selectbox(
+          "Pilih fitur kategorikal",
+          options=res["cat_cols"],
+          index=res["cat_cols"].index(default_feature),
+          help=(
+              "Contoh: FAVC menggambarkan kebiasaan mengonsumsi makanan tinggi"
+              " kalori."
+          ),
+      )
+      cross_tab = (
+          pd.crosstab(
+              res["df_clean"][TARGET_COLUMN],
+              res["df_clean"][selected_cat],
+              normalize="index",
+          )
+          * 100
+      )
 
-  section_heading("Pratinjau Data Bersih", "Contoh data yang dipakai untuk melatih model.")
-  preview_col, download_col = st.columns([3, 1])
+      fig_category, ax_category = plt.subplots(figsize=(7.2, 4.4))
+      cross_tab.plot(
+          kind="barh",
+          stacked=True,
+          colormap="GnBu",
+          width=0.72,
+          ax=ax_category,
+      )
+      ax_category.set_xlabel("Proporsi dalam kategori target (%)", fontsize=9)
+      ax_category.set_ylabel("")
+      ax_category.set_xlim(0, 100)
+      ax_category.legend(
+          title=selected_cat,
+          bbox_to_anchor=(1.02, 1),
+          loc="upper left",
+          frameon=False,
+          fontsize=8,
+          title_fontsize=8,
+      )
+      style_axis(ax_category, "x")
+      fig_category.tight_layout()
+      st.pyplot(fig_category, use_container_width=True)
+      plt.close(fig_category)
+    else:
+      st.info("Tidak ditemukan fitur kategorikal pada dataset.")
+
+  st.divider()
+
+  section_heading(
+      "Pratinjau Data Bersih",
+      "Contoh baris data yang digunakan dalam proses pelatihan dan pengujian"
+      " model.",
+  )
+  preview_col, download_col = st.columns([3, 1], vertical_alignment="center")
   with preview_col:
-    rows = st.selectbox("Jumlah baris", [5, 10, 15, 20, 50], index=1,
-                        label_visibility="collapsed")
+    preview_rows = st.selectbox(
+        "Jumlah baris yang ditampilkan",
+        options=[5, 10, 15, 20, 50],
+        index=1,
+        label_visibility="collapsed",
+    )
   with download_col:
     st.download_button(
         "⬇️ Unduh data bersih",
@@ -567,107 +833,259 @@ if page.endswith("Ringkasan Data"):
         mime="text/csv",
         use_container_width=True,
     )
-  st.dataframe(res["df_clean"].head(rows), use_container_width=True, hide_index=True)
+  st.dataframe(
+      res["df_clean"].head(preview_rows),
+      use_container_width=True,
+      hide_index=True,
+  )
+
+  with st.expander("ℹ️ Memahami informasi dataset"):
+    st.markdown(
+        "- **Jumlah data awal** adalah seluruh baris sebelum pembersihan.\n"
+        "- **Data duplikat** adalah baris yang memiliki isi sama dan dihapus"
+        " sebelum pemodelan.\n"
+        "- **Data setelah dibersihkan** merupakan jumlah observasi yang"
+        " digunakan dalam analisis.\n"
+        "- **Fitur input** adalah kolom prediktor selain kolom target"
+        " `NObeyesdad`."
+    )
 
 
-# ============================================================================
-# HALAMAN 2 — EVALUASI MODEL
-# ============================================================================
-elif page.endswith("Evaluasi Model"):
+# ----------------------------------------------------------------------------
+# TAB 2 — EVALUASI MODEL
+# ----------------------------------------------------------------------------
+with tab_model:
+  section_heading(
+      "Performa Random Forest",
+      "Nilai evaluasi model utama pada data uji. Gunakan indikator berikut"
+      " untuk melihat apakah model memenuhi target evaluasi.",
+  )
+
   accuracy_pass = res["rf_test_accuracy"] >= ACCURACY_TARGET
   f1_pass = res["rf_macro_f1"] >= F1_TARGET
   gap_pass = res["rf_gap"] <= GAP_LIMIT
 
-  def card(icon, title, value, passed, target):
-    note = f"{'✔ Lolos' if passed else '✘ Belum lolos'} · {target}"
-    return (icon, title, value, note, "#059669" if passed else "#e11d48")
-
-  section_heading("Performa Random Forest", "Hasil model utama pada data uji.")
-  kpi_cards([
-      card("🎯", "Test Accuracy", f"{res['rf_test_accuracy']:.2%}", accuracy_pass,
-           f"target ≥ {ACCURACY_TARGET:.0%}"),
-      card("⚖️", "Macro F1-Score", f"{res['rf_macro_f1']:.2%}", f1_pass,
-           f"target ≥ {F1_TARGET:.0%}"),
-      card("📏", "Gap Train–Test", f"{res['rf_gap']:.2%}", gap_pass,
-           f"batas ≤ {GAP_LIMIT:.0%}"),
-  ])
-  if accuracy_pass and f1_pass and gap_pass:
-    st.success("Model memenuhi ketiga kriteria evaluasi.", icon="🎉")
-  else:
-    st.warning("Masih ada kriteria yang belum terpenuhi.", icon="⚠️")
-
-  section_heading("Perbandingan Algoritma", "Garis putus-putus menunjukkan target 85%.")
-  comparison = res["df_comparison"]
-  fig = go.Figure()
-  for metric, color in [("Test Accuracy", "#0d9488"), ("Macro F1", "#6366f1")]:
-    fig.add_bar(
-        name=metric, x=comparison["Model"], y=comparison[metric], marker_color=color,
-        text=[f"{v:.1%}" for v in comparison[metric]], textposition="outside",
-        hovertemplate="%{x}: %{y:.4f}<extra>" + metric + "</extra>",
-    )
-  fig.add_hline(y=ACCURACY_TARGET, line_dash="dash", line_color="#f59e0b")
-  fig.update_layout(barmode="group")
-  fig.update_yaxes(range=[0, 1.12], tickformat=".0%")
-  show_chart(fig, 390)
-
-  number_format = {c: "{:.4f}" for c in comparison.columns if c != "Model"}
-  st.dataframe(comparison.style.format(number_format),
-               use_container_width=True, hide_index=True)
-
-  section_heading("Stratified 5-Fold Cross-Validation", "Kestabilan model pada data latih.")
-  cv = res["df_cv"]
-  st.dataframe(
-      cv.style.format({c: "{:.4f}" for c in cv.columns if c != "Model"}),
-      use_container_width=True, hide_index=True,
+  metric_1, metric_2, metric_3 = st.columns(3)
+  metric_1.metric(
+      "Test Accuracy",
+      f"{res['rf_test_accuracy']:.4f}",
+      (
+          f"{'Memenuhi target' if accuracy_pass else 'Di bawah target'} ·"
+          f" target ≥ {ACCURACY_TARGET:.2f}"
+      ),
+      delta_color="normal" if accuracy_pass else "inverse",
+  )
+  metric_2.metric(
+      "Macro F1-Score",
+      f"{res['rf_macro_f1']:.4f}",
+      (
+          f"{'Memenuhi target' if f1_pass else 'Di bawah target'} · target ≥"
+          f" {F1_TARGET:.2f}"
+      ),
+      delta_color="normal" if f1_pass else "inverse",
+  )
+  metric_3.metric(
+      "Gap Train–Test",
+      f"{res['rf_gap']:.4f}",
+      (
+          f"{'Dalam batas' if gap_pass else 'Melebihi batas'} · batas ≤"
+          f" {GAP_LIMIT:.2f}"
+      ),
+      delta_color="inverse" if gap_pass else "normal",
   )
 
-  left, right = st.columns(2, gap="large")
-  with left:
-    section_heading("Confusion Matrix", "Baris = aktual, kolom = prediksi.")
-    index = [classes.index(c) for c in order]
-    matrix = res["confusion_matrix"][np.ix_(index, index)]
-    fig = px.imshow(
-        matrix, x=order_labels, y=order_labels, text_auto=True, aspect="auto",
-        color_continuous_scale=["#f0fdfa", "#5eead4", "#0d9488", "#134e4a"],
-        labels=dict(x="Prediksi", y="Aktual", color="Jumlah"),
+  if accuracy_pass and f1_pass and gap_pass:
+    st.success(
+        "Model memenuhi ketiga kriteria evaluasi yang ditetapkan pada dashboard."
     )
-    fig.update_layout(coloraxis_showscale=False)
-    show_chart(fig, 470)
+  else:
+    st.warning(
+        "Masih terdapat kriteria yang belum terpenuhi. Perhatikan nilai metrik"
+        " dan hasil evaluasi per kelas sebelum menarik kesimpulan."
+    )
 
-  with right:
-    section_heading("15 Fitur Paling Berpengaruh", "Kontribusi relatif, bukan sebab-akibat.")
-    top = res["feature_importance"].head(15).sort_values()
-    names = [n.split("__", 1)[-1] for n in top.index]
-    fig = go.Figure(go.Bar(
-        x=top.values, y=names, orientation="h",
-        marker=dict(color=top.values, colorscale=["#99f6e4", "#0d9488", "#4f46e5"]),
-        text=[f"{v:.3f}" for v in top.values], textposition="outside",
-        hovertemplate="%{y}: %{x:.4f}<extra></extra>",
-    ))
-    fig.update_xaxes(range=[0, top.values.max() * 1.18])
-    show_chart(fig, 470)
+  with st.expander("Bagaimana membaca ketiga indikator ini?"):
+    st.markdown(
+        "- **Test Accuracy** menunjukkan proporsi prediksi yang benar pada data"
+        " uji.\n"
+        "- **Macro F1-Score** menghitung F1 pada setiap kelas lalu"
+        " merata-ratakannya, sehingga setiap kelas memiliki bobot yang sama.\n"
+        "- **Gap Train–Test** adalah selisih akurasi data latih dan data uji."
+        " Selisih yang besar dapat menjadi indikasi model terlalu"
+        " menyesuaikan diri pada data latih."
+    )
 
-  section_heading("Classification Report", "Precision, Recall, F1, dan support per kelas.")
-  report = res["report_df"]
-  report = report.loc[order + [i for i in report.index if i not in order]]
-  report = report.rename(index=label_of)
-  # Baris accuracy hanya punya satu nilai, ditampilkan terpisah di kartu atas.
-  report = report.drop(index="accuracy", errors="ignore")
+  st.divider()
+
+  comparison_col, chart_col = st.columns([1.12, 1], gap="large")
+
+  with comparison_col:
+    section_heading(
+        "Perbandingan Algoritma",
+        "Benchmark Baseline, Decision Tree, dan Random Forest pada data uji.",
+    )
+    st.dataframe(
+        format_metric_table(res["df_comparison"]),
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.caption(
+        "Macro Precision, Macro Recall, dan Macro F1 dihitung menggunakan"
+        " rata-rata antar kelas."
+    )
+
+  with chart_col:
+    section_heading(
+        "Grafik Perbandingan Performa",
+        "Bandingkan Test Accuracy dan Macro F1. Garis putus-putus menunjukkan"
+        " target 0,85.",
+    )
+    plot_comparison = res["df_comparison"].set_index("Model")[
+        ["Test Accuracy", "Macro F1"]
+    ]
+    fig_benchmark, ax_benchmark = plt.subplots(figsize=(7.0, 4.5))
+    plot_comparison.plot(
+        kind="bar",
+        ax=ax_benchmark,
+        color=["#8aa6b8", "#087f8c"],
+        width=0.68,
+    )
+    ax_benchmark.axhline(
+        ACCURACY_TARGET,
+        color="#d97757",
+        linestyle="--",
+        linewidth=1.3,
+        label=f"Target ({ACCURACY_TARGET:.2f})",
+    )
+    ax_benchmark.set_ylim(0, 1.12)
+    ax_benchmark.set_ylabel("Skor", fontsize=9)
+    ax_benchmark.set_xlabel("")
+    ax_benchmark.tick_params(axis="x", rotation=12)
+    ax_benchmark.legend(frameon=False, fontsize=8, loc="lower right")
+    style_axis(ax_benchmark, "y")
+    for container in ax_benchmark.containers:
+      ax_benchmark.bar_label(
+          container,
+          fmt="%.3f",
+          padding=3,
+          fontsize=7.5,
+          color="#405168",
+      )
+    fig_benchmark.tight_layout()
+    st.pyplot(fig_benchmark, use_container_width=True)
+    plt.close(fig_benchmark)
+
+  st.divider()
+
+  section_heading(
+      "Hasil Stratified 5-Fold Cross-Validation",
+      "Evaluasi berulang pada lima lipatan data latih untuk melihat kestabilan"
+      " performa model.",
+  )
   st.dataframe(
-      report.style.format("{:.4f}", subset=["precision", "recall", "f1-score"])
-      .format("{:.0f}", subset=["support"]),
+      format_metric_table(res["df_cv"]),
+      use_container_width=True,
+      hide_index=True,
+  )
+
+  st.divider()
+
+  confusion_col, importance_col = st.columns(2, gap="large")
+
+  with confusion_col:
+    section_heading(
+        "Confusion Matrix",
+        "Baris menunjukkan label aktual, sedangkan kolom menunjukkan hasil"
+        " prediksi model.",
+    )
+    fig_cm, ax_cm = plt.subplots(figsize=(7.5, 5.8))
+    sns.heatmap(
+        res["confusion_matrix"],
+        annot=True,
+        fmt="d",
+        cmap="GnBu",
+        linewidths=0.5,
+        linecolor="#ffffff",
+        xticklabels=res["label_encoder"].classes_,
+        yticklabels=res["label_encoder"].classes_,
+        cbar_kws={"shrink": 0.78, "label": "Jumlah data"},
+        ax=ax_cm,
+    )
+    ax_cm.set_xlabel("Prediksi model", fontsize=9)
+    ax_cm.set_ylabel("Label aktual", fontsize=9)
+    ax_cm.tick_params(axis="x", labelrotation=40, labelsize=7)
+    ax_cm.tick_params(axis="y", labelrotation=0, labelsize=7)
+    fig_cm.tight_layout()
+    st.pyplot(fig_cm, use_container_width=True)
+    plt.close(fig_cm)
+    st.caption(
+        "Nilai pada diagonal utama merupakan jumlah prediksi yang sesuai dengan"
+        " label aktual."
+    )
+
+  with importance_col:
+    section_heading(
+        "15 Fitur Paling Berpengaruh",
+        "Peringkat fitur berdasarkan feature importance dari model Random"
+        " Forest.",
+    )
+    top_features = res["feature_importance"].head(15).sort_values()
+    fig_importance, ax_importance = plt.subplots(figsize=(7.5, 5.8))
+    bars = ax_importance.barh(
+        top_features.index.astype(str),
+        top_features.values,
+        color=sns.color_palette("crest", n_colors=len(top_features)),
+        height=0.7,
+    )
+    ax_importance.bar_label(
+        bars,
+        fmt="%.3f",
+        padding=3,
+        fontsize=7.5,
+        color="#405168",
+    )
+    ax_importance.set_xlabel("Feature importance", fontsize=9)
+    ax_importance.set_ylabel("")
+    ax_importance.set_xlim(0, max(top_features.values) * 1.2)
+    style_axis(ax_importance, "x")
+    fig_importance.tight_layout()
+    st.pyplot(fig_importance, use_container_width=True)
+    plt.close(fig_importance)
+    st.caption(
+        "Feature importance menunjukkan kontribusi relatif fitur dalam model,"
+        " bukan hubungan sebab-akibat."
+    )
+
+  st.divider()
+
+  section_heading(
+      "Classification Report",
+      "Precision, Recall, F1-Score, dan jumlah data (support) pada setiap"
+      " kelas.",
+  )
+  report_display = res["report_df"].copy()
+  st.dataframe(
+      report_display.style.format("{:.4f}"),
       use_container_width=True,
   )
 
 
-# ============================================================================
-# HALAMAN 3 — SIMULASI PREDIKSI
-# ============================================================================
-else:
+# ----------------------------------------------------------------------------
+# TAB 3 — SIMULASI PREDIKSI
+# ----------------------------------------------------------------------------
+with tab_prediction:
   section_heading(
       "Coba Prediksi Tingkat Obesitas",
-      "Simulasi model machine learning, bukan alat diagnosis medis.",
+      "Masukkan karakteristik fisik, pola makan, dan aktivitas. Model akan"
+      " menghasilkan kategori prediksi beserta distribusi probabilitasnya.",
   )
+
+  st.info(
+      "Isi nilai berdasarkan pilihan yang tersedia. Formulir ini merupakan"
+      " simulasi model machine learning, bukan alat diagnosis atau rekomendasi"
+      " medis."
+  )
+
   with st.form("form_prediksi", clear_on_submit=False):
     physical_col, food_col, activity_col = st.columns(3, gap="large")
 
@@ -810,73 +1228,126 @@ else:
 
   if submitted:
     input_data = pd.DataFrame([{
-        "Gender": gender, "Age": age, "Height": height, "Weight": weight,
-        "family_history_with_overweight": family_history, "FAVC": favc,
-        "FCVC": fcvc, "NCP": ncp, "CAEC": caec, "SMOKE": smoke, "CH2O": ch2o,
-        "SCC": scc, "FAF": faf, "TUE": tue, "CALC": calc, "MTRANS": mtrans,
+        "Gender": gender,
+        "Age": age,
+        "Height": height,
+        "Weight": weight,
+        "family_history_with_overweight": family_history,
+        "FAVC": favc,
+        "FCVC": fcvc,
+        "NCP": ncp,
+        "CAEC": caec,
+        "SMOKE": smoke,
+        "CH2O": ch2o,
+        "SCC": scc,
+        "FAF": faf,
+        "TUE": tue,
+        "CALC": calc,
+        "MTRANS": mtrans,
     }])
 
     try:
       # Samakan susunan kolom dengan fitur saat model dilatih.
       input_data = input_data[res["preprocessor"].feature_names_in_]
-      processed = res["preprocessor"].transform(input_data)
-      prediction_index = res["rf_model"].predict(processed)[0]
-      prediction = res["label_encoder"].inverse_transform([prediction_index])[0]
-      probabilities = res["rf_model"].predict_proba(processed)[0]
-      bmi = weight / (height**2)
+      input_processed = res["preprocessor"].transform(input_data)
+      prediction_index = res["rf_model"].predict(input_processed)[0]
+      prediction_label = res["label_encoder"].inverse_transform(
+          [prediction_index]
+      )[0]
+      probabilities = res["rf_model"].predict_proba(input_processed)[0]
+      predicted_probability = float(np.max(probabilities))
+      bmi_value = weight / (height**2)
 
-      section_heading("Hasil Simulasi", "Prediksi berdasarkan data yang dimasukkan.")
-      left, right = st.columns(2, gap="large")
+      st.divider()
+      section_heading(
+          "Hasil Simulasi",
+          "Kategori berikut merupakan hasil prediksi model berdasarkan data"
+          " yang dimasukkan.",
+      )
 
-      with left:
+      result_col, probability_col = st.columns([0.9, 1.5], gap="large")
+
+      with result_col:
+        st.success("Prediksi berhasil diproses")
+        st.markdown("**Kategori prediksi**")
         st.markdown(
-            f'<div class="result" style="--c:{color_of(prediction)}">'
-            f"<span>Kategori prediksi</span><b>{label_of(prediction)}</b>"
-            f'<div class="dot"></div><p>Probabilitas model: '
-            f"<strong>{np.max(probabilities):.1%}</strong></p></div>",
+            "<div style='padding: 1.1rem; border-radius: 14px; background:"
+            " linear-gradient(120deg, #e2f4f1, #edf7f8); border: 1px solid"
+            " #c9e8e3; color: #075c68; font-size: 1.22rem; font-weight:"
+            f" 800;'>{prediction_label}</div>",
             unsafe_allow_html=True,
         )
+        st.metric(
+            "Probabilitas kelas prediksi",
+            f"{predicted_probability * 100:.2f}%",
+        )
+        st.metric("BMI hasil perhitungan", f"{bmi_value:.2f} kg/m²")
+        st.caption(
+            "BMI ditampilkan sebagai informasi tambahan dari tinggi dan berat"
+            " badan. Nilai BMI bukan kolom fitur tersendiri yang dimasukkan ke"
+            " model."
+        )
 
-      with right:
-        # Rentang warna memakai kategori BMI dewasa versi WHO.
-        fig = go.Figure(go.Indicator(
-            mode="gauge+number", value=bmi,
-            number=dict(valueformat=".1f", suffix=" kg/m²", font=dict(size=30)),
-                        gauge=dict(
-                axis=dict(range=[10, 50]),
-                bar=dict(color="#14213d", thickness=0.22),
-                steps=[
-                    dict(range=[10, 18.5], color="#38bdf8"),
-                    dict(range=[18.5, 25], color="#22c55e"),
-                    dict(range=[25, 30], color="#facc15"),
-                    dict(range=[30, 50], color="#f97360"),
-                ],
-            ),
-        ))
-        fig.update_layout(title=dict(
-            text="BMI (dihitung dari tinggi & berat)", x=0.5, xanchor="center",
-            font=dict(size=13)))
-        show_chart(fig, 270)
+      with probability_col:
+        section_heading(
+            "Distribusi Probabilitas Setiap Kelas",
+            "Persentase menunjukkan keluaran probabilitas model untuk"
+            " masing-masing kategori.",
+        )
+        probability_df = pd.DataFrame({
+            "Kategori": res["label_encoder"].classes_,
+            "Probabilitas (%)": probabilities * 100,
+        }).sort_values("Probabilitas (%)", ascending=True)
 
-      section_heading("Probabilitas Setiap Kelas", "Keluaran model untuk semua kategori.")
-      values = [probabilities[classes.index(c)] * 100 for c in order]
-      fig = go.Figure(go.Bar(
-          x=values, y=order_labels, orientation="h",
-          marker_color=[color_of(c) for c in order],
-          text=[f"{v:.1f}%" for v in values], textposition="outside",
-          hovertemplate="%{y}: %{x:.1f}%<extra></extra>",
-      ))
-      fig.update_xaxes(range=[0, 115], ticksuffix="%")
-      fig.update_yaxes(autorange="reversed")
-      show_chart(fig, 340)
+        fig_probability, ax_probability = plt.subplots(figsize=(8.0, 4.8))
+        probability_colors = [
+            "#087f8c" if category == prediction_label else "#a9bdc8"
+            for category in probability_df["Kategori"]
+        ]
+        probability_bars = ax_probability.barh(
+            probability_df["Kategori"],
+            probability_df["Probabilitas (%)"],
+            color=probability_colors,
+            height=0.68,
+        )
+        ax_probability.bar_label(
+            probability_bars,
+            labels=[
+                f"{value:.1f}%" for value in probability_df["Probabilitas (%)"]
+            ],
+            padding=4,
+            fontsize=8,
+            color="#405168",
+        )
+        ax_probability.set_xlabel("Probabilitas (%)", fontsize=9)
+        ax_probability.set_xlim(
+            0,
+            max(100, float(probability_df["Probabilitas (%)"].max()) * 1.18),
+        )
+        style_axis(ax_probability, "x")
+        fig_probability.tight_layout()
+        st.pyplot(fig_probability, use_container_width=True)
+        plt.close(fig_probability)
+
+        st.caption(
+            "Batang berwarna teal menandai kategori dengan probabilitas"
+            " tertinggi. Probabilitas model bukan ukuran kepastian diagnosis"
+            " medis."
+        )
 
     except Exception as error:
-      st.error("Data simulasi tidak dapat diproses.")
+      st.error(
+          "Data simulasi tidak dapat diproses. Pastikan seluruh nama fitur pada"
+          " formulir sesuai dengan kolom dataset."
+      )
       st.exception(error)
 
 
+# ============================================================================
+# 9. FOOTER
+# ============================================================================
 st.divider()
 st.caption(
-    "Obesity Insight · Dashboard klasifikasi tingkat obesitas untuk keperluan "
-    "pembelajaran dan analisis data mining."
+    "Obesity Insight · Dashboard klasifikasi tingkat obesitas untuk keperluan"
+    " pembelajaran dan analisis data mining."
 )
